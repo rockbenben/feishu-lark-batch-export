@@ -945,6 +945,29 @@ try {
       && document.getElementById('fbe-log').textContent.includes('FromPickedFile');
   })()`);
   check('选择 A、拖入 B、再选择 A 后扫描读取 A 的内容', dropAccepted && scannedPickedFile);
+
+  await openFixture('st=fab&lang=zh_CN');
+  const fabPosition = () => evalJS(`(() => {
+    const r = document.getElementById('fbe-fab').getBoundingClientRect();
+    const hostTop = Math.min(...[...document.querySelectorAll('.host-widget')].map((el) => el.getBoundingClientRect().top));
+    return { left: r.left, right: innerWidth - r.right, bottom: innerHeight - r.bottom,
+      aboveHost: r.bottom < hostTop, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+  })()`);
+  const initialFab = await fabPosition();
+  check('悬浮按钮默认位于飞书右下角控件上方', initialFab.right === 20 && initialFab.bottom === 180 && initialFab.aboveHost, JSON.stringify(initialFab));
+  const { x, y } = initialFab;
+  await S('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await S('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+  await S('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x - 6, y: y - 5, button: 'left', buttons: 1 });
+  await S('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x - 120, y: y - 70, button: 'left', buttons: 1 });
+  await S('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x - 120, y: y - 70, button: 'left', clickCount: 1 });
+  const draggedFab = await fabPosition();
+  await openFixture('st=fab&lang=zh_CN&keepsettings=1');
+  const restoredFab = await fabPosition();
+  check('从默认位置拖动后，刷新仍保留自定义位置',
+    Math.abs(draggedFab.left - initialFab.left + 120) < 1 && draggedFab.bottom === initialFab.bottom + 70
+      && restoredFab.left === draggedFab.left && restoredFab.bottom === draggedFab.bottom,
+    JSON.stringify({ draggedFab, restoredFab }));
 } catch (e) {
   check('检查过程未抛异常', false, e.message);
 }

@@ -1926,24 +1926,22 @@
     }
   }
 
-  // 右下角是飞书自己的地盘：文档页有两个悬浮按钮，表格页因为底部多了状态栏，
-  // 帮助按钮又被顶高一截。挑任何一个固定的 bottom 都只是把碰撞挪到下一种页面类型，
-  // 所以位置可拖、拖完记住。
-  // 默认 150px 是量出来的不是拍的：表格页那个帮助按钮 80x33，占据底部 96–129px 一条，
-  // 原来的 96px 正好压在上面（120px 也还压着），150px 让开。
+  // CSS 将默认按钮放在飞书右下角控件的上方。
+  // 自定义位置沿用距右、下边缘的存储格式。
   const FAB_POS_KEY = 'fbe-fab-pos';
 
   function placeFab(fab, right, bottom) {
+    const { clientWidth, clientHeight } = document.documentElement;
     const w = fab.offsetWidth || 92;
     const h = fab.offsetHeight || 34;
-    fab.style.right = `${Math.max(4, Math.min(right, window.innerWidth - w - 4))}px`;
-    fab.style.bottom = `${Math.max(4, Math.min(bottom, window.innerHeight - h - 4))}px`;
+    fab.style.right = `${Math.max(4, Math.min(right, clientWidth - w - 4))}px`;
+    fab.style.bottom = `${Math.max(4, Math.min(bottom, clientHeight - h - 4))}px`;
   }
 
   function makeFabDraggable(fab, onClick) {
     const pos = () => ({
-      right: parseFloat(fab.style.right) || 20,
-      bottom: parseFloat(fab.style.bottom) || 150,
+      right: document.documentElement.clientWidth - fab.offsetLeft - fab.offsetWidth,
+      bottom: document.documentElement.clientHeight - fab.offsetTop - fab.offsetHeight,
     });
     let drag = null;
 
@@ -1984,8 +1982,8 @@
   // 窗口变小后，存下来的位置可能已经在屏幕外了（全局注册一次，避免面板重建反复泄漏）
   window.addEventListener('resize', () => {
     const fab = $('fbe-fab');
-    if (!fab) return;
-    placeFab(fab, parseFloat(fab.style.right) || 20, parseFloat(fab.style.bottom) || 150);
+    if (!fab?.style.right) return;
+    placeFab(fab, parseFloat(fab.style.right), parseFloat(fab.style.bottom));
   });
 
   function updateSourceControls() {
@@ -2223,8 +2221,10 @@
       if (more.open) closeSettings();
       else closePanel();
     });
-    const savedPos = readSettings()[FAB_POS_KEY] || {};
-    placeFab(fab, savedPos.right ?? 20, savedPos.bottom ?? 150);
+    const savedPos = readSettings()[FAB_POS_KEY];
+    if (Number.isFinite(savedPos?.right) && Number.isFinite(savedPos?.bottom)) {
+      placeFab(fab, savedPos.right, savedPos.bottom);
+    }
     makeFabDraggable(fab, openPanel);
     $('fbe-close').onclick = closePanel;
 

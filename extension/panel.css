@@ -30,7 +30,7 @@
 
 /* ── 悬浮按钮：带上品牌三行缩进勾选图标 ── */
 #fbe-fab {
-  position: fixed; right: 20px; bottom: 150px; z-index: 2147483000;
+  position: fixed; right: 20px; bottom: 180px; z-index: 2147483000;
   display: inline-flex; align-items: center; gap: 7px;
   padding: 9px 14px; border: 0; border-radius: 10px;
   background: var(--ink); color: var(--paper);
