@@ -964,9 +964,11 @@ try {
   const draggedFab = await fabPosition();
   await openFixture('st=fab&lang=zh_CN&keepsettings=1');
   const restoredFab = await fabPosition();
+  // 松开鼠标时缩放过渡可能还在收尾，允许小于 1px 的坐标误差。
+  const near = (a, b) => Math.abs(a - b) < 1;
   check('从默认位置拖动后，刷新仍保留自定义位置',
-    Math.abs(draggedFab.left - initialFab.left + 120) < 1 && draggedFab.bottom === initialFab.bottom + 70
-      && restoredFab.left === draggedFab.left && restoredFab.bottom === draggedFab.bottom,
+    near(draggedFab.left, initialFab.left - 120) && near(draggedFab.bottom, initialFab.bottom + 70)
+      && near(restoredFab.left, draggedFab.left) && near(restoredFab.bottom, draggedFab.bottom),
     JSON.stringify({ draggedFab, restoredFab }));
 } catch (e) {
   check('检查过程未抛异常', false, e.message);
