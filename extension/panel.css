@@ -293,7 +293,7 @@
 
 /* ── 文档树 ── */
 #fbe-tree {
-  flex: 1; min-height: 112px;
+  flex: 1; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
   padding: 5px 0; scrollbar-gutter: stable;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
@@ -329,7 +329,8 @@
   border: 0; padding: 0; border-radius: 4px;
   background: transparent; color: var(--dim); cursor: pointer;
 }
-.fbe-fold:hover { background: rgba(16, 28, 34, .08); color: var(--ink) }
+.fbe-fold:disabled { cursor: default }
+.fbe-fold:hover:not(:disabled) { background: rgba(16, 28, 34, .08); color: var(--ink) }
 .fbe-fold svg { transition: transform .14s ease; transform: rotate(90deg) }
 .fbe-fold.is-collapsed svg { transform: rotate(0deg) }
 

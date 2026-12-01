@@ -55,6 +55,7 @@
   "settingsTitle":  { "message": "导出设置" },
   "backToList":     { "message": "返回列表" },
   "previewLabel":   { "message": "导出路径预览" },
+  "previewZipWithImages": { "message": "若保存了图片，ZIP 内的文档路径为 $1" },
   "previewSampleFolder": { "message": "产品与设计" },
   "previewSampleDoc": { "message": "登录页改版方案" },
   "settingsGroupContent": { "message": "内容" },

@@ -7,7 +7,7 @@
 // 用法：node test/ui/check-ui.mjs        （失败时 exit 1）
 // 零依赖，与项目其余部分一致。Chrome 路径可用 CHROME_PATH 覆盖。
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -132,6 +132,13 @@ await S('Page.enable'); await S('Runtime.enable');
 await S('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
 const evalJS = async (expr) => value(await S('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }));
+
+async function pressKey(key, keyCode) {
+  for (const type of ['keyDown', 'keyUp']) {
+    const text = type === 'keyDown' && key === 'Enter' ? '\r' : '';
+    await S('Input.dispatchKeyEvent', { type, key, code: key, text, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
+  }
+}
 
 // 真实鼠标事件。合成 MouseEvent 不可信：Chrome 里 dispatchEvent('click') 会真的切换
 // checkbox，级联读到的是翻转后的值，结果全错。Alt 用 modifiers 位（1=Alt,2=Ctrl,4=Shift,8=Meta）。
@@ -789,6 +796,12 @@ try {
   })()`);
   check('搜索时即使所在目录已折叠也显示匹配项',
     filterInFold.filtering && filterInFold.display !== 'none', JSON.stringify(filterInFold));
+  const lockedOpen = await evalJS(`(() => {
+    const fold = document.querySelector('#fbe-tree .fbe-fold');
+    fold.click();
+    return fold.disabled && fold.getAttribute('aria-expanded') === 'true' && !fold.classList.contains('is-collapsed');
+  })()`);
+  check('筛选期间折叠按钮保持展开且不可操作', lockedOpen);
   await evalJS(`document.getElementById('fbe-q-clear').click()`);
   const afterClearFold = await evalJS(`(() => {
     const ls = [...document.getElementById('fbe-tree').children];
@@ -813,7 +826,8 @@ try {
     JSON.stringify(segState));
 
   // 独立设置视图、实时路径预览、Esc 仅退出设置视图
-  await evalJS(`document.getElementById('fbe-settings-btn').click()`);
+  await evalJS(`document.getElementById('fbe-settings-btn').focus()`);
+  await pressKey('Enter', 13);
   await new Promise((r) => setTimeout(r, 150));
   const previewBefore = await evalJS(`({
     open: document.getElementById('fbe-panel').classList.contains('fbe-settings-open'),
@@ -822,7 +836,7 @@ try {
   await evalJS(`document.getElementById('fbe-num').click()`);
   const previewAfter = await evalJS(`document.querySelector('#fbe-preview .fbe-preview-path')?.textContent || ''`);
   check('打开设置视图并随开关实时更新导出路径预览',
-    previewBefore.open && previewBefore.path.endsWith('.docx')
+    previewBefore.open && previewBefore.path.startsWith('产品与设计/') && previewBefore.path.endsWith('.docx')
       && previewAfter.includes('001-') && previewAfter !== previewBefore.path,
     `${previewBefore.path} -> ${previewAfter}`);
 
@@ -839,22 +853,30 @@ try {
       });
       return { w: Math.round(p.width), h: Math.round(p.height), vh: innerHeight, bad };
     })()`);
-    check(`${label}不横向溢出且不超视口`, res.bad.length === 0 && res.h <= res.vh,
+    check(`${label}不横向溢出且不超视口`, res.bad.length === 0 && res.h > 0 && res.h <= res.vh,
       `bad=${res.bad.join(',') || '无'} h=${res.h}<=${res.vh}`);
   };
   await checkOverflow('中文设置视图');
 
-  await evalJS(`document.getElementById('fbe-settings-back').focus()`);
-  await S('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
-  await S('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  check('键盘打开设置后焦点落在返回列表', await evalJS(`document.activeElement.id === 'fbe-settings-back'`));
+  await pressKey('Tab', 9);
+  check('从返回列表按 Tab 进入设置选项', await evalJS(`document.activeElement.id === 'fbe-img'`));
+  await pressKey('Escape', 27);
   await new Promise((r) => setTimeout(r, 150));
   const afterSettingsEsc = await evalJS(`({
     panelHidden: document.getElementById('fbe-panel').hidden,
     moreOpen: document.getElementById('fbe-more').open,
+    focus: document.activeElement.id,
   })`);
   check('设置视图按 Esc 退回文档列表而不关掉整个面板',
-    !afterSettingsEsc.panelHidden && !afterSettingsEsc.moreOpen,
+    !afterSettingsEsc.panelHidden && !afterSettingsEsc.moreOpen && afterSettingsEsc.focus === 'fbe-settings-btn',
     JSON.stringify(afterSettingsEsc));
+  await evalJS(`document.getElementById('fbe-meta-summary').focus()`);
+  await pressKey('Enter', 13);
+  const fromSummary = await evalJS(`document.activeElement.id`);
+  await pressKey('Enter', 13);
+  check('从摘要打开设置后按返回回到摘要', fromSummary === 'fbe-settings-back'
+    && await evalJS(`!document.getElementById('fbe-more').open && document.activeElement.id === 'fbe-meta-summary'`));
 
   await evalJS(`(() => { const l=document.getElementById('fbe-lang'); l.value='en'; l.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
   await new Promise((r) => setTimeout(r, 800));
@@ -862,6 +884,67 @@ try {
   await evalJS(`document.getElementById('fbe-settings-btn').click()`);
   await new Promise((r) => setTimeout(r, 150));
   await checkOverflow('英文设置视图');
+
+  await openFixture('st=listed&lang=zh_CN');
+  await S('Emulation.setDeviceMetricsOverride', { width: 950, height: 500, deviceScaleFactor: 1, mobile: false });
+  const lastReachable = await evalJS(`(() => {
+    const tree = document.getElementById('fbe-tree');
+    const body = document.getElementById('fbe-body');
+    tree.scrollTop = tree.scrollHeight;
+    body.scrollTop = body.scrollHeight;
+    const box = tree.lastElementChild.querySelector('input');
+    const rect = box.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    return [rect.top + 1, rect.bottom - 1].every(y => document.elementFromPoint(x, y) === box);
+  })()`);
+  check('950×500 视口滚到底后能点到末行复选框的上下边缘', lastReachable);
+  await S('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+
+  // 一篇含图片的 Markdown 可能直接下载或打包；Word 单篇一定直接下载。
+  await evalJS(`document.querySelectorAll('${CB}')[1].click(); document.getElementById('fbe-settings-btn').click()`);
+  const mdPreview = await evalJS(`document.getElementById('fbe-preview').innerText`);
+  check('单篇 Markdown 预览区分直接下载和含图片的 ZIP', mdPreview.startsWith('登录页改版方案 v2-wikD1.md')
+    && mdPreview.includes('产品与设计/登录页改版方案 v2-wikD1.md') && mdPreview.includes('assets/'), mdPreview);
+  await evalJS(`document.querySelector('.fbe-seg-btn[data-fmt="docx"]').click()`);
+  const singlePreview = await evalJS(`document.getElementById('fbe-preview').innerText`);
+  const downloadName = await evalJS(`(async () => {
+    let name = '';
+    document.addEventListener('click', (event) => {
+      if (event.target.matches('a[download]')) {
+        event.preventDefault();
+        name = event.target.download;
+      }
+    }, true);
+    document.getElementById('fbe-start').click();
+    await waitFor(() => name, 15000, 'single Word download');
+    return name;
+  })()`);
+  check('单篇 Word 的预览等于实际下载文件名', singlePreview === '登录页改版方案 v2-wikD1.docx'
+    && singlePreview === downloadName, `${singlePreview} / ${downloadName}`);
+
+  await openFixture('st=urls&lang=zh_CN', '/drive/home');
+  const pickedFile = path.join(profile, 'A.txt');
+  await writeFile(pickedFile, 'https://fixture.feishu.cn/docx/FromPickedFile');
+  const doc = await S('DOM.getDocument');
+  const input = await S('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '#fbe-url-file' });
+  const pickFile = () => S('DOM.setFileInputFiles', { nodeId: input.result.nodeId, files: [pickedFile] });
+  await pickFile();
+  const dropAccepted = await evalJS(`(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['https://fixture.feishu.cn/docx/FromDrop'], 'B.txt'));
+    document.getElementById('fbe-url-row').dispatchEvent(new DragEvent('drop', { dataTransfer: dt }));
+    return document.getElementById('fbe-url-name').textContent === 'B.txt'
+      && document.getElementById('fbe-url-file').files[0]?.name !== 'A.txt';
+  })()`);
+  await pickFile();
+  // 本地 HTTP 夹具会记录跨站 URL，日志里的原文能证明扫描读的是哪一个文件。
+  const scannedPickedFile = await evalJS(`(async () => {
+    document.getElementById('fbe-scan').click();
+    await waitFor(() => !document.getElementById('fbe-scan').disabled);
+    return document.getElementById('fbe-url-name').textContent === 'A.txt'
+      && document.getElementById('fbe-log').textContent.includes('FromPickedFile');
+  })()`);
+  check('选择 A、拖入 B、再选择 A 后扫描读取 A 的内容', dropAccepted && scannedPickedFile);
 } catch (e) {
   check('检查过程未抛异常', false, e.message);
 }

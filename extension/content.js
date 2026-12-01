@@ -1067,6 +1067,7 @@
   let selectedUrlFile = null;
   let copyFeedbackTimer = null;
   let collapsedRows = new Set();
+  let settingsOpenerId = 'fbe-settings-btn';
   // 上次成功列出的是哪个页面。打开面板时落在目标明确的页面（知识库文档页/文件夹页）
   // 就自动列一次，同一页面不重复列；「我的云空间」意图不明确，不自动跑。
   let listedFor = null;
@@ -1184,14 +1185,8 @@
   function updatePreview() {
     const box = $('fbe-preview');
     if (!box) return;
-    const boxes = checkboxes();
-    let sample = null;
-    for (let i = 0; i < rows.length; i++) {
-      if (boxes[i] && boxes[i].checked && pickFormat(rows[i].node.obj_type, 'auto')) {
-        sample = rows[i];
-        break;
-      }
-    }
+    const selected = checkboxes().filter((cb) => cb.checked);
+    let sample = selected.length ? rows[selected[0].dataset.i] : null;
     if (!sample) {
       sample = rows.find((r) => r.path.length > 0 && pickFormat(r.node.obj_type, 'auto'))
         || rows.find((r) => pickFormat(r.node.obj_type, 'auto'))
@@ -1227,16 +1222,22 @@
       sample.node.url_token || sample.node.obj_token,
       nameOpts.token,
     );
-    const fullPath = dirPrefix + tokenName;
+    const archivePath = dirPrefix + tokenName;
     const withImages = $('fbe-img').checked && fmt.ext === 'md';
     const imgPath = withImages ? `${dirPrefix}assets/${imageDirName(sample.node, stem)}/001.png` : '';
 
     box.textContent = '';
     const mainLine = document.createElement('div');
     mainLine.className = 'fbe-preview-path';
-    mainLine.textContent = fullPath;
+    mainLine.textContent = selected.length === 1 ? tokenName : archivePath;
     box.appendChild(mainLine);
     if (imgPath) {
+      // 一篇 Markdown 只有实际保存了图片才会打包，否则直接下载文件本身。
+      if (selected.length === 1) {
+        const zipLine = document.createElement('div');
+        zipLine.textContent = t('previewZipWithImages', archivePath);
+        box.appendChild(zipLine);
+      }
       const imgLine = document.createElement('div');
       imgLine.className = 'fbe-preview-img';
       imgLine.textContent = imgPath;
@@ -1365,6 +1366,17 @@
     return t('emptyInvite');
   }
 
+  function setFoldState(line, collapsed, filtering) {
+    const btn = line.querySelector('.fbe-fold');
+    if (!btn) return;
+    const label = collapsed ? t('expandGroup') : t('collapseGroup');
+    btn.disabled = filtering;
+    btn.classList.toggle('is-collapsed', collapsed);
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  }
+
   function applyCollapse() {
     const lines = $('fbe-tree').children;
     const hideUntilDepth = [];
@@ -1377,14 +1389,7 @@
       if (!line) continue;
       line.classList.toggle('fbe-collapsed-hide', hideUntilDepth.length > 0);
       const isCollapsed = collapsedRows.has(i);
-      const btn = line.querySelector('.fbe-fold');
-      if (btn) {
-        btn.classList.toggle('is-collapsed', isCollapsed);
-        btn.setAttribute('aria-expanded', String(!isCollapsed));
-        const label = isCollapsed ? t('expandGroup') : t('collapseGroup');
-        btn.setAttribute('aria-label', label);
-        btn.title = label;
-      }
+      setFoldState(line, isCollapsed, false);
       if (isCollapsed && rowEnd(i) > i + 1) hideUntilDepth.push(d);
     }
   }
@@ -1401,20 +1406,23 @@
     const lines = Array.from($('fbe-tree').children);
     if (!q) {
       lines.forEach((l) => { l.hidden = false; });
+      applyCollapse();
       showEmpty(rows.length ? '' : emptyInviteText(), false, listedEmpty ? 'empty' : 'invite');
       return;
     }
 
-    const show = rows.map((r) => String(r.node.title || '').toLowerCase().includes(q));
-    // 命中项的祖先也要留着，否则过滤完只剩一堆没有上下文的孤立标题
+    // 深度优先列表中，下一条可见行若更深，当前行就是它的祖先，也要显示。
+    let nextVisibleDepth = -1;
     for (let i = rows.length - 1; i >= 0; i--) {
-      if (show[i]) continue;
-      for (let j = i + 1, end = rowEnd(i); j < end; j++) {
-        if (show[j]) { show[i] = true; break; }
-      }
+      const { node, depth } = rows[i];
+      const hasVisibleChild = nextVisibleDepth > depth;
+      const visible = hasVisibleChild || String(node.title || '').toLowerCase().includes(q);
+      lines[i].hidden = !visible;
+      if (!visible) continue;
+      setFoldState(lines[i], !hasVisibleChild, true);
+      nextVisibleDepth = depth;
     }
-    lines.forEach((l, i) => { l.hidden = !show[i]; });
-    showEmpty(show.some(Boolean) ? '' : t('emptyNoMatch', $('fbe-q').value.trim()), false, 'nomatch');
+    showEmpty(nextVisibleDepth >= 0 ? '' : t('emptyNoMatch', $('fbe-q').value.trim()), false, 'nomatch');
   }
 
   // checked 永远精确等于「这篇会被导出」；indeterminate 只是「我自己没选、但下面还有货」
@@ -1536,7 +1544,6 @@
       line.append(foldEl, cb, ico, label, tag);
       tree.appendChild(line);
     });
-    applyCollapse();
     applyFilter();
     refreshCount();
   }
@@ -2194,20 +2201,27 @@
 
     document.body.append(fab, panel);
 
+    const more = $('fbe-more');
+    function openSettings(event) {
+      if (!more.open) settingsOpenerId = event.currentTarget.id;
+      more.open = true;
+      $('fbe-settings-back').focus();
+    }
+    function closeSettings() {
+      more.open = false;
+      $(settingsOpenerId).focus();
+    }
+
     // 浮层的标准预期。只在焦点确实在面板里时才响应，免得抢了页面自己的 Esc。
     // 设置视图打开时 Esc 先退回文档列表，不直接关面板；输入框和下拉框保留自己的 Esc 语义。
     panel.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || (running && !more.open)) return;
       const tag = e.target && e.target.tagName;
       const formControl = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
-      if (e.key === 'Escape' && !running && !formControl) {
-        e.stopPropagation();
-        if ($('fbe-more').open) {
-          $('fbe-more').open = false;
-          $('fbe-settings-btn').focus();
-        } else {
-          closePanel();
-        }
-      }
+      if (formControl && !(more.open && e.target.type === 'checkbox')) return;
+      e.stopPropagation();
+      if (more.open) closeSettings();
+      else closePanel();
     });
     const savedPos = readSettings()[FAB_POS_KEY] || {};
     placeFab(fab, savedPos.right ?? 20, savedPos.bottom ?? 150);
@@ -2242,13 +2256,13 @@
         fmtSel.dispatchEvent(new Event('change', { bubbles: true }));
       };
     });
-    $('fbe-more').addEventListener('toggle', syncSettingsView);
-    $('fbe-settings-btn').onclick = () => { $('fbe-more').open = !$('fbe-more').open; };
-    $('fbe-meta-summary').onclick = () => { $('fbe-more').open = true; };
-    $('fbe-settings-back').onclick = () => {
-      $('fbe-more').open = false;
-      $('fbe-settings-btn').focus();
+    more.addEventListener('toggle', syncSettingsView);
+    $('fbe-settings-btn').onclick = (event) => {
+      if (more.open) closeSettings();
+      else openSettings(event);
     };
+    $('fbe-meta-summary').onclick = openSettings;
+    $('fbe-settings-back').onclick = closeSettings;
 
     $('fbe-src').onchange = updateSourceControls;
     $('fbe-url-choose').onclick = () => $('fbe-url-file').click();
@@ -2268,6 +2282,7 @@
       if (scanning) return;
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (file) {
+        $('fbe-url-file').value = '';
         selectedUrlFile = file;
         updateSourceControls();
       }

@@ -55,6 +55,7 @@
   "settingsTitle":  { "message": "Export settings" },
   "backToList":     { "message": "Back" },
   "previewLabel":   { "message": "Output path preview" },
+  "previewZipWithImages": { "message": "If images are saved, the ZIP contains $1" },
   "previewSampleFolder": { "message": "Product" },
   "previewSampleDoc": { "message": "Login redesign" },
   "settingsGroupContent": { "message": "Content" },
