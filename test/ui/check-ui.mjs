@@ -756,6 +756,112 @@ try {
     if (await evalJS(`!document.getElementById('fbe-scan').disabled`)) break;
     await new Promise((r) => setTimeout(r, 200));
   }
+
+  // 新 UI 交互：折叠目录、分段格式切换、独立设置视图+实时预览、主按钮显示篇数、双语不溢出
+  await openFixture('st=main&lang=zh_CN');
+  const mainChecked = (await treeState()).checked;
+  const startCountText = await evalJS(`document.getElementById('fbe-start').textContent`);
+  check('勾选后主按钮显示待导出篇数',
+    mainChecked === 6 && startCountText === ZH.btnStartCount.message.replace('$1', String(mainChecked)),
+    `"${startCountText}"`);
+
+  // 折叠第 0 行（产品与设计）：后代应加上 fbe-collapsed-hide 且隐藏（display:none），但不改已选数量
+  const beforeFold = await treeState();
+  await evalJS(`document.querySelector('#fbe-tree > div .fbe-fold').click()`);
+  const afterFold = await evalJS(`(() => {
+    const ls = [...document.getElementById('fbe-tree').children];
+    return {
+      hiddenByCollapse: ls.filter((l) => l.classList.contains('fbe-collapsed-hide')).length,
+      firstHidden: getComputedStyle(ls[1]).display === 'none',
+      checked: [...document.querySelectorAll('${CB}')].filter((b) => b.checked).length,
+    };
+  })()`);
+  check('折叠目录隐藏子项且不改变已选数',
+    afterFold.hiddenByCollapse === 6 && afterFold.firstHidden && afterFold.checked === beforeFold.checked,
+    JSON.stringify(afterFold));
+
+  // 搜索时自动展开匹配项，清空搜索恢复折叠
+  await evalJS(`(() => { const q=document.getElementById('fbe-q'); q.value='需求池'; q.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  const filterInFold = await evalJS(`(() => {
+    const ls = [...document.getElementById('fbe-tree').children];
+    const target = ls.find((l) => l.querySelector('.fbe-name')?.textContent === '需求池');
+    return { filtering: document.getElementById('fbe-tree').classList.contains('fbe-filtering'), display: getComputedStyle(target).display };
+  })()`);
+  check('搜索时即使所在目录已折叠也显示匹配项',
+    filterInFold.filtering && filterInFold.display !== 'none', JSON.stringify(filterInFold));
+  await evalJS(`document.getElementById('fbe-q-clear').click()`);
+  const afterClearFold = await evalJS(`(() => {
+    const ls = [...document.getElementById('fbe-tree').children];
+    return { q: document.getElementById('fbe-q').value, firstHidden: getComputedStyle(ls[1]).display === 'none' };
+  })()`);
+  check('点清空按钮恢复筛选与折叠状态',
+    afterClearFold.q === '' && afterClearFold.firstHidden, JSON.stringify(afterClearFold));
+  await evalJS(`document.querySelector('#fbe-tree > div .fbe-fold').click()`);
+  check('再次点击折叠按钮展开子项',
+    await evalJS(`document.querySelectorAll('#fbe-tree > div.fbe-collapsed-hide').length === 0`),
+    'collapsed=0');
+
+  // 分段式格式切换同步隐藏 select 与摘要
+  await evalJS(`document.querySelector('.fbe-seg-btn[data-fmt="docx"]').click()`);
+  const segState = await evalJS(`({
+    fmt: document.getElementById('fbe-fmt').value,
+    summary: document.getElementById('fbe-meta-summary').textContent,
+    active: document.querySelector('.fbe-seg-btn[data-fmt="docx"]').classList.contains('is-active'),
+  })`);
+  check('点击格式分段按钮同步格式与摘要',
+    segState.fmt === 'docx' && segState.active && segState.summary.includes('Word'),
+    JSON.stringify(segState));
+
+  // 独立设置视图、实时路径预览、Esc 仅退出设置视图
+  await evalJS(`document.getElementById('fbe-settings-btn').click()`);
+  await new Promise((r) => setTimeout(r, 150));
+  const previewBefore = await evalJS(`({
+    open: document.getElementById('fbe-panel').classList.contains('fbe-settings-open'),
+    path: document.querySelector('#fbe-preview .fbe-preview-path')?.textContent || '',
+  })`);
+  await evalJS(`document.getElementById('fbe-num').click()`);
+  const previewAfter = await evalJS(`document.querySelector('#fbe-preview .fbe-preview-path')?.textContent || ''`);
+  check('打开设置视图并随开关实时更新导出路径预览',
+    previewBefore.open && previewBefore.path.endsWith('.docx')
+      && previewAfter.includes('001-') && previewAfter !== previewBefore.path,
+    `${previewBefore.path} -> ${previewAfter}`);
+
+  // 检查双语主视图与设置视图的横向溢出与视口高度
+  const checkOverflow = async (label) => {
+    const res = await evalJS(`(() => {
+      const p = document.getElementById('fbe-panel').getBoundingClientRect();
+      const bad = [];
+      document.querySelectorAll('#fbe-panel *').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.height && (r.right > p.right + 1 || r.left < p.left - 1)) {
+          bad.push(el.id || el.className || el.tagName);
+        }
+      });
+      return { w: Math.round(p.width), h: Math.round(p.height), vh: innerHeight, bad };
+    })()`);
+    check(`${label}不横向溢出且不超视口`, res.bad.length === 0 && res.h <= res.vh,
+      `bad=${res.bad.join(',') || '无'} h=${res.h}<=${res.vh}`);
+  };
+  await checkOverflow('中文设置视图');
+
+  await evalJS(`document.getElementById('fbe-settings-back').focus()`);
+  await S('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  await S('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  await new Promise((r) => setTimeout(r, 150));
+  const afterSettingsEsc = await evalJS(`({
+    panelHidden: document.getElementById('fbe-panel').hidden,
+    moreOpen: document.getElementById('fbe-more').open,
+  })`);
+  check('设置视图按 Esc 退回文档列表而不关掉整个面板',
+    !afterSettingsEsc.panelHidden && !afterSettingsEsc.moreOpen,
+    JSON.stringify(afterSettingsEsc));
+
+  await evalJS(`(() => { const l=document.getElementById('fbe-lang'); l.value='en'; l.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await new Promise((r) => setTimeout(r, 800));
+  await checkOverflow('英文主视图');
+  await evalJS(`document.getElementById('fbe-settings-btn').click()`);
+  await new Promise((r) => setTimeout(r, 150));
+  await checkOverflow('英文设置视图');
 } catch (e) {
   check('检查过程未抛异常', false, e.message);
 }

@@ -706,6 +706,44 @@
 
   const REPO = 'https://github.com/rockbenben/feishu-lark-batch-export';
   const API = '/space/api';
+
+  // 图标均内联 SVG：无需额外资源请求，可随 CSS currentColor / 状态着色。
+  const BRAND_SVG = '<svg class="fbe-brand-ico" viewBox="0 0 100 100" width="15" height="15" aria-hidden="true">'
+    + '<g fill="currentColor" opacity=".45">'
+    + '<rect x="40" y="20" width="46" height="10" rx="5"/>'
+    + '<rect x="58" y="45" width="28" height="10" rx="5"/>'
+    + '<rect x="58" y="70" width="28" height="10" rx="5"/>'
+    + '</g>'
+    + '<rect x="16" y="16" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="7"/>'
+    + '<g fill="#E8A33D">'
+    + '<rect x="34" y="41" width="18" height="18" rx="4.5"/>'
+    + '<rect x="34" y="66" width="18" height="18" rx="4.5"/>'
+    + '</g></svg>';
+
+  const ICO_REFRESH = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.65"/><path d="M13.5 2.5v2.7h-2.7"/></svg>';
+  const ICO_SEARCH = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>';
+  const ICO_CLEAR = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"/></svg>';
+  const ICO_GEAR = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/><circle cx="5.5" cy="4.2" r="1.4" fill="currentColor" stroke="none"/><circle cx="10.5" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="6.5" cy="11.8" r="1.4" fill="currentColor" stroke="none"/></svg>';
+  const ICO_BACK = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>';
+  const ICO_CHEVRON = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>';
+  const ICO_COPY = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="7.5" height="8" rx="1.4"/><path d="M3.5 10.5H3a1.2 1.2 0 0 1-1.2-1.2V3.2A1.2 1.2 0 0 1 3 2h6.1a1.2 1.2 0 0 1 1.2 1.2v.5"/></svg>';
+  const ICO_UPLOAD = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10.5V3m0 0-2.8 2.8M8 3l2.8 2.8"/><path d="M2.5 10.5v2a1.2 1.2 0 0 0 1.2 1.2h8.6a1.2 1.2 0 0 0 1.2-1.2v-2"/></svg>';
+
+  const ICO_FOLDER = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.2A1.2 1.2 0 0 1 3.2 3h3l1.3 1.5h5.3A1.2 1.2 0 0 1 14 5.7v6.1a1.2 1.2 0 0 1-1.2 1.2H3.2A1.2 1.2 0 0 1 2 11.8z"/></svg>';
+  const ICO_DOC = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h5.2L12.5 5.3V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M9 2v3.5h3.5M5.5 8.2h5M5.5 10.8h3.5"/></svg>';
+  const ICO_SHEET = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.5" width="11.6" height="11" rx="1.4"/><path d="M2.2 6.2h11.6M2.2 9.8h11.6M6.4 6.2v7.3"/></svg>';
+  const ICO_BASE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.5" width="11.6" height="11" rx="1.4"/><path d="M2.2 6.2h11.6M7.2 6.2v7.3M10.5 6.2v7.3"/></svg>';
+  const ICO_FILE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.8 7.2 6.7 12.3a2.6 2.6 0 0 1-3.7-3.7l5.6-5.6a1.75 1.75 0 0 1 2.5 2.5L5.7 10.9a.9.9 0 0 1-1.3-1.3l4.6-4.6"/></svg>';
+  const ICO_MIND = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="8" r="1.6"/><circle cx="12" cy="4.5" r="1.5"/><circle cx="12" cy="11.5" r="1.5"/><path d="M5.6 7.4 10.5 5M5.6 8.6l4.9 2.4"/></svg>';
+
+  function kindMeta(objType, folderLike) {
+    if (folderLike) return { cls: 'fbe-ico--folder', svg: ICO_FOLDER };
+    if (objType === 2 || objType === 22) return { cls: 'fbe-ico--doc', svg: ICO_DOC };
+    if (objType === 3) return { cls: 'fbe-ico--sheet', svg: ICO_SHEET };
+    if (objType === 8) return { cls: 'fbe-ico--base', svg: ICO_BASE };
+    if (objType === 12) return { cls: 'fbe-ico--file', svg: ICO_FILE };
+    return { cls: 'fbe-ico--dead', svg: ICO_MIND };
+  }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // URL 列表里每行 wiki 都要单独打一次 get_node，行与行之间留的间隔。
   const URL_RESOLVE_DELAY_MS = 400;
@@ -1028,6 +1066,7 @@
   let scanning = false;
   let selectedUrlFile = null;
   let copyFeedbackTimer = null;
+  let collapsedRows = new Set();
   // 上次成功列出的是哪个页面。打开面板时落在目标明确的页面（知识库文档页/文件夹页）
   // 就自动列一次，同一页面不重复列；「我的云空间」意图不明确，不自动跑。
   let listedFor = null;
@@ -1059,7 +1098,9 @@
     const line = document.createElement('span');
     line.textContent = (logHasLines ? '\n' : '') + msg;
     logHasLines = true;
-    if (msg.trimStart().startsWith('✗')) line.classList.add('fbe-fail');
+    const trimmed = msg.trimStart();
+    if (trimmed.startsWith('✗')) line.classList.add('fbe-fail');
+    else if (trimmed.startsWith('−')) line.classList.add('fbe-skip');
     if (LOG_TOOLS_ON_RE.test(msg)) wrap.classList.add('fbe-log-tools-on');
     el.append(line);
     el.scrollTop = el.scrollHeight;
@@ -1067,6 +1108,7 @@
 
   async function copyCurrentLog() {
     const button = $('fbe-log-copy');
+    const label = button.querySelector('.fbe-log-copy-txt') || button;
     button.disabled = true;
     clearTimeout(copyFeedbackTimer);
     try {
@@ -1095,16 +1137,16 @@
           if (!ok) throw new Error('copy command failed');
         },
       );
-      button.textContent = copied ? t('copyLogDone') : t('copyLogFailed');
-      button.title = button.textContent;
+      label.textContent = copied ? t('copyLogDone') : t('copyLogFailed');
+      button.title = label.textContent;
     } catch (e) {
-      button.textContent = t('copyLogFailed');
+      label.textContent = t('copyLogFailed');
       button.title = `${t('copyLogFailed')}: ${e.message}`;
     } finally {
       button.disabled = false;
       copyFeedbackTimer = setTimeout(() => {
         if (!button.isConnected) return;
-        button.textContent = t('copyLog');
+        label.textContent = t('copyLog');
         button.title = t('copyLog');
       }, 1600);
     }
@@ -1139,10 +1181,126 @@
     boxCache = null;
   }
 
+  function updatePreview() {
+    const box = $('fbe-preview');
+    if (!box) return;
+    const boxes = checkboxes();
+    let sample = null;
+    for (let i = 0; i < rows.length; i++) {
+      if (boxes[i] && boxes[i].checked && pickFormat(rows[i].node.obj_type, 'auto')) {
+        sample = rows[i];
+        break;
+      }
+    }
+    if (!sample) {
+      sample = rows.find((r) => r.path.length > 0 && pickFormat(r.node.obj_type, 'auto'))
+        || rows.find((r) => pickFormat(r.node.obj_type, 'auto'))
+        || {
+          node: {
+            title: t('previewSampleDoc'),
+            obj_type: 22,
+            obj_token: 'doxcnAbC123',
+            url_token: 'doxcnAbC123',
+          },
+          path: [t('previewSampleFolder')],
+        };
+    }
+
+    const want = $('fbe-fmt').value;
+    const fmt = pickFormat(sample.node.obj_type, want) || { api: 'docx', ext: 'md' };
+    const keepTree = $('fbe-dirs').checked;
+    const nameOpts = {
+      number: $('fbe-num').checked,
+      parent: $('fbe-parent').checked,
+      token: $('fbe-token').checked,
+    };
+    const dirPrefix = buildDirPrefix(sample.path, keepTree);
+    const stem = buildStem(
+      1,
+      sample.path[sample.path.length - 1],
+      sample.node.title || t('untitled'),
+      nameOpts,
+    );
+    const plainName = withExt(stem, fmt.ext);
+    const tokenName = addTokenToFilename(
+      plainName,
+      sample.node.url_token || sample.node.obj_token,
+      nameOpts.token,
+    );
+    const fullPath = dirPrefix + tokenName;
+    const withImages = $('fbe-img').checked && fmt.ext === 'md';
+    const imgPath = withImages ? `${dirPrefix}assets/${imageDirName(sample.node, stem)}/001.png` : '';
+
+    box.textContent = '';
+    const mainLine = document.createElement('div');
+    mainLine.className = 'fbe-preview-path';
+    mainLine.textContent = fullPath;
+    box.appendChild(mainLine);
+    if (imgPath) {
+      const imgLine = document.createElement('div');
+      imgLine.className = 'fbe-preview-img';
+      imgLine.textContent = imgPath;
+      box.appendChild(imgLine);
+    }
+  }
+
+  function updateMetaSummary() {
+    const el = $('fbe-meta-summary');
+    if (!el) return;
+    const fmt = $('fbe-fmt').value;
+    const fmtHint = fmt === 'md' ? t('fmtHintMd')
+      : fmt === 'docx' ? t('fmtHintDocx')
+      : fmt === 'pdf' ? t('fmtHintPdf')
+      : t('fmtHintAuto');
+    const parts = [fmtHint];
+    if ($('fbe-img').checked && (fmt === 'auto' || fmt === 'md')) parts.push(t('summaryImages'));
+    if ($('fbe-comment').checked) parts.push(t('summaryComments'));
+    if ($('fbe-dirs').checked) parts.push(t('summaryDirs'));
+    if ($('fbe-token').checked) parts.push(t('summaryToken'));
+    el.textContent = parts.join(' · ');
+  }
+
+  function syncFormatUI() {
+    const fmt = $('fbe-fmt').value;
+    const panel = $('fbe-panel');
+    if (panel) {
+      panel.querySelectorAll('.fbe-seg-btn').forEach((btn) => {
+        const active = btn.dataset.fmt === fmt;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    const imgInactive = fmt === 'docx' || fmt === 'pdf';
+    if ($('fbe-opt-img')) $('fbe-opt-img').classList.toggle('is-muted', imgInactive);
+    if ($('fbe-img-note')) $('fbe-img-note').hidden = !imgInactive;
+    const parentRedundant = $('fbe-dirs').checked;
+    if ($('fbe-opt-parent')) $('fbe-opt-parent').classList.toggle('is-muted', parentRedundant);
+    if ($('fbe-parent-note')) $('fbe-parent-note').hidden = !parentRedundant;
+    updateMetaSummary();
+    updatePreview();
+  }
+
+  function syncSettingsView() {
+    const more = $('fbe-more');
+    const panel = $('fbe-panel');
+    if (!more || !panel) return;
+    const isOpen = !!more.open;
+    panel.classList.toggle('fbe-settings-open', isOpen);
+    const btn = $('fbe-settings-btn');
+    if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+    const body = $('fbe-body');
+    if (body) body.scrollTop = 0;
+    if (isOpen) updatePreview();
+  }
+
   function refreshCount() {
     const boxes = checkboxes();
     const n = boxes.filter((c) => c.checked).length;
     $('fbe-count').textContent = rows.length && !scanning ? t('selectedCount', n, rows.length) : '';
+    const treeLines = $('fbe-tree').children;
+    for (let i = 0; i < boxes.length; i++) {
+      if (treeLines[i]) treeLines[i].classList.toggle('is-checked', boxes[i].checked);
+    }
     // 半选这套词汇树行都有，发起全选的框也该有：部分选中时亮横杠，
     // 点它走浏览器原生语义（先清后勾），而不是「再勾更多」。
     const live = boxes.filter((c) => !c.disabled).length;
@@ -1153,17 +1311,24 @@
     $('fbe-all').indeterminate = n > 0 && n < live;
     // 列出过程中旧列表还在 DOM 里（只是藏起来了），此时导出、换来源都会作用在旧树上。
     // 把会改变「正在列什么/导什么」的控件一起锁住，扫描结束再由这里统一放开。
-    $('fbe-start').disabled = running || scanning || n === 0;
-    $('fbe-scan').disabled = running || scanning;
+    const startBtn = $('fbe-start');
+    startBtn.disabled = running || scanning || n === 0;
+    startBtn.textContent = n > 0 ? t('btnStartCount', n) : t('btnStart');
+    const scanBtn = $('fbe-scan');
+    scanBtn.disabled = running || scanning;
+    const scanLabel = $('fbe-scan-label');
+    if (scanLabel) scanLabel.textContent = rows.length ? t('relistDocs') : t('listDocs');
     $('fbe-src').disabled = scanning;
     $('fbe-url-choose').disabled = scanning;
     $('fbe-url-file').disabled = scanning;
     // 没列表可筛、或正在列列表时，输入筛选只会得到「没有标题匹配」，
     // 看起来像已经列完但没有结果。跟着列表一起启用/禁用。
     $('fbe-q').disabled = scanning || rows.length === 0;
+    if ($('fbe-q-clear')) $('fbe-q-clear').disabled = scanning || rows.length === 0;
     // 主按钮跟着当前这一步走：还没列出东西时，该点的是「列出文档」；
     // 列出来了，重心才移到「开始导出」。任何时刻只有一个显眼的下一步。
-    $('fbe-scan').classList.toggle('fbe-btn--go', rows.length === 0 && !running && !scanning);
+    scanBtn.classList.toggle('fbe-btn--go', rows.length === 0 && !running && !scanning);
+    scanBtn.classList.toggle('fbe-btn--subtle', rows.length > 0);
     // 还没列出东西之前，那几个只对列表生效的控件不该看起来能用
     $('fbe-all').disabled = rows.length === 0 || scanning;
     // URL 列表没有修改时间（editTime=0），按时间勾选只会清空已有选择、勾中 0 篇。
@@ -1171,15 +1336,19 @@
     const hasEditTime = rows.some((row) => editTime(row.node) > 0);
     $('fbe-since').disabled = rows.length === 0 || scanning || !hasEditTime;
     $('fbe-since').title = rows.length && !hasEditTime ? t('recentNoTime') : t('recentTip');
+    if ($('fbe-more') && $('fbe-more').open) updatePreview();
   }
 
   // 列表为空时，让位给一句「接下来做什么」，而不是留一片空白。
   // busy：扫描中的提示要呼吸（大知识库要跑几分钟，静帧和卡死无法区分）。
-  function showEmpty(text, busy) {
+  function showEmpty(text, busy, state) {
     $('fbe-tree').hidden = !!text;
     $('fbe-empty').hidden = !text;
     $('fbe-empty').classList.toggle('busy', !!busy);
-    if (text) $('fbe-empty').textContent = text;
+    if (text) {
+      $('fbe-empty').textContent = text;
+      $('fbe-empty').dataset.state = state || (busy ? 'busy' : 'invite');
+    }
   }
 
   // 空态开场白跟着当前来源走：URL 模式的下一步是「选好 TXT」，不是「选好来源」。
@@ -1196,17 +1365,43 @@
     return t('emptyInvite');
   }
 
+  function applyCollapse() {
+    const lines = $('fbe-tree').children;
+    const hideUntilDepth = [];
+    for (let i = 0; i < rows.length; i++) {
+      const d = rows[i].depth;
+      while (hideUntilDepth.length && d <= hideUntilDepth[hideUntilDepth.length - 1]) {
+        hideUntilDepth.pop();
+      }
+      const line = lines[i];
+      if (!line) continue;
+      line.classList.toggle('fbe-collapsed-hide', hideUntilDepth.length > 0);
+      const isCollapsed = collapsedRows.has(i);
+      const btn = line.querySelector('.fbe-fold');
+      if (btn) {
+        btn.classList.toggle('is-collapsed', isCollapsed);
+        btn.setAttribute('aria-expanded', String(!isCollapsed));
+        const label = isCollapsed ? t('expandGroup') : t('collapseGroup');
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+      }
+      if (isCollapsed && rowEnd(i) > i + 1) hideUntilDepth.push(d);
+    }
+  }
+
   // 过滤只管显示，不碰勾选状态 —— 行是 CSS 隐藏的，checkbox 还在 DOM 里，
   // checkboxes() 与 rows 的下标对应关系因此不受影响。
   function applyFilter() {
     const q = $('fbe-q').value.trim().toLowerCase();
+    if ($('fbe-q-clear')) $('fbe-q-clear').hidden = !q;
+    $('fbe-tree').classList.toggle('fbe-filtering', !!q);
     // 「全选」在有筛选时只作用于可见行。标签必须说清楚，否则用户清掉筛选后
     // 才发现只勾了刚才看到的那几条 —— 备份少文件比多文件更难发现。
     $('fbe-all-label').textContent = q ? t('selectAllFiltered') : t('selectAll');
     const lines = Array.from($('fbe-tree').children);
     if (!q) {
       lines.forEach((l) => { l.hidden = false; });
-      showEmpty(rows.length ? '' : emptyInviteText());
+      showEmpty(rows.length ? '' : emptyInviteText(), false, listedEmpty ? 'empty' : 'invite');
       return;
     }
 
@@ -1219,7 +1414,7 @@
       }
     }
     lines.forEach((l, i) => { l.hidden = !show[i]; });
-    showEmpty(show.some(Boolean) ? '' : t('emptyNoMatch', $('fbe-q').value.trim()));
+    showEmpty(show.some(Boolean) ? '' : t('emptyNoMatch', $('fbe-q').value.trim()), false, 'nomatch');
   }
 
   // checked 永远精确等于「这篇会被导出」；indeterminate 只是「我自己没选、但下面还有货」
@@ -1243,6 +1438,26 @@
     rows.forEach((row, i) => {
       const line = document.createElement('div');
       line.style.paddingLeft = `${14 + row.depth * 16}px`;
+      line.style.setProperty('--depth', String(row.depth));
+      const hasKids = rowEnd(i) > i + 1;
+      let foldEl;
+      if (hasKids) {
+        foldEl = document.createElement('button');
+        foldEl.type = 'button';
+        foldEl.className = 'fbe-fold';
+        foldEl.innerHTML = ICO_CHEVRON;
+        foldEl.onclick = (e) => {
+          e.stopPropagation();
+          if (collapsedRows.has(i)) collapsedRows.delete(i);
+          else collapsedRows.add(i);
+          applyCollapse();
+        };
+      } else {
+        foldEl = document.createElement('span');
+        foldEl.className = 'fbe-fold-spacer';
+        foldEl.setAttribute('aria-hidden', 'true');
+      }
+
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.dataset.i = String(i);
@@ -1253,20 +1468,27 @@
       // 目录不是「飞书在本地生成、扩展拿不到」，它只是没有自己的文件可导。
       // 用 notExportable 套在目录上会显示「类型 4导不出来……」，既是术语又给错原因。
       const folderLike = isFolder(row.node) || (row.node.has_child && !TYPES[row.node.obj_type]);
-      if (folderLike) line.classList.add('fbe-group');
-      if (!exportable) {
+      if (folderLike) {
+        line.classList.add('fbe-group');
+        cb.disabled = true;
+        line.title = t('notExportableFolder');
+      } else if (!exportable) {
         cb.disabled = true;
         line.classList.add('fbe-dead');
-        line.title = folderLike
-          ? t('notExportableFolder')
-          : t('notExportable', typeName(row.node.obj_type));
+        line.title = t('notExportable', typeName(row.node.obj_type));
       }
+
+      const ico = document.createElement('span');
+      const meta = kindMeta(row.node.obj_type, folderLike);
+      ico.className = `fbe-ico ${meta.cls}`;
+      ico.innerHTML = meta.svg;
+
       // 标题左、类型右，两列对齐 —— 这才让它读起来像一张装箱单，而不是文件选择器
       const label = document.createElement('label');
       label.className = 'fbe-name';
       label.textContent = row.node.title || t('untitled');
-      // 截断的长标题要有全名可看；dead 行整行已挂「为什么导不出」，不抢它
-      if (exportable) label.title = row.node.title || t('untitled');
+      // 截断的长标题要有全名可看；dead/group 行整行已挂提示，不抢它
+      if (exportable && !folderLike) label.title = row.node.title || t('untitled');
       const tag = document.createElement('em');
       tag.className = 'fbe-kind';
       tag.textContent = folderLike ? t('typeFolder') : typeName(row.node.obj_type);
@@ -1311,9 +1533,10 @@
         cb.checked = !cb.checked;
         toggle(!e.altKey);
       };
-      line.append(cb, label, tag);
+      line.append(foldEl, cb, ico, label, tag);
       tree.appendChild(line);
     });
+    applyCollapse();
     applyFilter();
     refreshCount();
   }
@@ -1453,6 +1676,7 @@
     if (scanning) return; // 收起面板再打开不该把同一棵树再扫一遍
     scanning = true;
     listedEmpty = false;
+    collapsedRows = new Set();
     // 旧树的勾选马上就会被新列表替换；先清掉，扫描期间的「全选」才不会停在
     // 上一轮的已勾状态（计数这时已经为空，看起来像新列表全被选中了）。
     checkboxes().forEach((c) => { c.checked = false; c.indeterminate = false; });
@@ -1461,6 +1685,7 @@
     // 日志马上要被清空，若把这些留着，用户会看到「7 / 7」和新列表并列，
     // 或者一个再也找不到失败原因的重试按钮。
     $('fbe-progress').hidden = true;
+    $('fbe-progress').classList.remove('is-running');
     $('fbe-progress-text').textContent = '';
     $('fbe-progress-fill').style.width = '0%';
     $('fbe-retry').hidden = true;
@@ -1470,14 +1695,14 @@
     logHasLines = false;
     $('fbe-log-wrap').hidden = true;
     $('fbe-log-wrap').classList.remove('fbe-log-tools-on');
-    showEmpty(t('listing'), true);
+    showEmpty(t('listing'), true, 'busy');
     try {
       let expanded = 0;
       // 进度句说的是「干了多久」（展开次数），不是「数出来几个目录」——
       // 一棵全是带子文档的普通文档的树（知识库常态）目录数恒为 0，报 0 看着像卡住。
       const onFolder = () => {
         expanded++;
-        if (expanded % 10 === 0) showEmpty(t('listExpanded', expanded), true);
+        if (expanded % 10 === 0) showEmpty(t('listExpanded', expanded), true, 'busy');
       };
       // 子文件夹打不开只跳过它那棵子树，名字记下来列完报给用户 —— 备份工具最怕
       // 静默缺一块，也不能因为一块没权限就整块都不给。
@@ -1501,7 +1726,7 @@
       if (src === 'urls') {
         if (!selectedUrlFile) throw new Error(t('errNoUrlFile'));
         items = await scanUrls(selectedUrlFile, (done, total) => {
-          showEmpty(t('urlChecking', done, total), true);
+          showEmpty(t('urlChecking', done, total), true, 'busy');
         });
       } else {
         const scanner = src === 'drive' ? scanDrive : (src === 'folder' ? scanFolder : scanWiki);
@@ -1513,7 +1738,7 @@
       listedEmpty = rows.length === 0;
       renderTree();
       // 列完了但一个都没有：空态不能再邀请「点列出文档」，那正是用户刚做的事
-      if (!rows.length) showEmpty(t('emptyNoDocs'));
+      if (!rows.length) showEmpty(t('emptyNoDocs'), false, 'empty');
       // 「全选」只会选中可导出的行；日志说清总数里有多少真的能导，
       // 否则 500 条全选后只勾上 480 条，用户会以为漏了 20 条。
       const exportableCount = rows.filter((row) => !!pickFormat(row.node.obj_type, 'auto')).length;
@@ -1527,7 +1752,7 @@
       // 原因写进日志（内层消息本身就说清了发生什么，外面别再套一层「没能……」），
       // 空白区换成「接下来能试什么」—— 失败之后那块地方不该还在念通用的开场白。
       log(t('listFailed', e.message));
-      showEmpty(t('emptyFailed'));
+      showEmpty(t('emptyFailed'), false, 'error');
     } finally {
       scanning = false;
       refreshCount(); // 扫描期间被锁住的控件在这里统一放开
@@ -1536,6 +1761,7 @@
 
   function finishRun(items, startedAt) {
     running = false;
+    $('fbe-progress').classList.remove('is-running');
     if (stopped) {
       // 停止 ≠ 完成：进度停在最后一次真实读数。
       // 无条件填满会把「1/7 时按的停止」画成「7/7 圆满收工」，和日志里的文件数直接打架。
@@ -1555,12 +1781,14 @@
     running = true;
     stopped = false;
     failed = [];
+    if ($('fbe-more')) $('fbe-more').open = false;
     // 运行中主行只留一个能按的：不可点的幽灵主键不该占住屏幕最重的位置
     $('fbe-start').hidden = true;
     $('fbe-stop').hidden = false;
     $('fbe-stop').disabled = false;
     $('fbe-retry').hidden = true;
     $('fbe-scan').disabled = true;
+    $('fbe-progress').classList.add('is-running');
     refreshCount();
 
     const want = $('fbe-fmt').value;
@@ -1756,10 +1984,11 @@
   function updateSourceControls() {
     const urlMode = $('fbe-src').value === 'urls';
     $('fbe-url-row').hidden = !urlMode;
+    $('fbe-url-row').classList.toggle('has-file', !!selectedUrlFile);
     $('fbe-url-name').textContent = selectedUrlFile ? selectedUrlFile.name : t('urlNoFile');
     // 还没列出东西时，开场白跟着来源改：URL 模式的下一步是选文件。
     // 但列出过程中来源自动切换也会走到这里，不能把「正在列出…」擦掉换成开场白。
-    if (!rows.length && !scanning) showEmpty(emptyInviteText());
+    if (!rows.length && !scanning) showEmpty(emptyInviteText(), false, listedEmpty ? 'empty' : 'invite');
   }
 
   function openPanel() {
@@ -1825,7 +2054,7 @@
   function buildPanel() {
     const fab = document.createElement('button');
     fab.id = 'fbe-fab';
-    fab.textContent = t('fab');
+    fab.innerHTML = `${BRAND_SVG}<span>${t('fab')}</span>`;
     fab.title = t('fabTip');
 
     const panel = document.createElement('div');
@@ -1834,7 +2063,8 @@
     // 焦点要能落进面板本身：容器 tabIndex=-1 不可 Tab 到达，但可被 JS 聚焦
     panel.tabIndex = -1;
     panel.innerHTML = `
-      <header>${t('panelTitle')}
+      <header>
+        <span class="fbe-brand">${BRAND_SVG}<span>${t('panelTitle')}</span></span>
         <span class="fbe-head-right">
           <select id="fbe-lang" title="${t('langTip')}" aria-label="${t('langLabel')}">
             <option value="auto">${t('langAuto')}</option>
@@ -1850,95 +2080,133 @@
         </span>
       </header>
       <div id="fbe-body">
-      <div class="fbe-step"><b>1</b>${t('step1')}</div>
-      <div class="fbe-row fbe-row--find">
-        <select id="fbe-src" title="${t('srcTip')}">
-          <option value="wiki">${t('srcWiki')}</option>
-          <option value="folder">${t('srcFolder')}</option>
-          <option value="drive">${t('srcDrive')}</option>
-          <option value="urls">${t('srcUrls')}</option>
-        </select>
-        <button id="fbe-scan" class="fbe-btn">${t('listDocs')}</button>
-        <input type="search" id="fbe-q" placeholder="${t('filterPlaceholder')}">
-      </div>
-      <div id="fbe-url-row" class="fbe-row fbe-row--file" hidden>
-        <input type="file" id="fbe-url-file" accept=".txt,text/plain" hidden>
-        <button type="button" id="fbe-url-choose" class="fbe-btn">${t('urlChooseFile')}</button>
-        <span id="fbe-url-name" class="fbe-file-name"></span>
-      </div>
-      <div class="fbe-step"><b>2</b>${t('step2')}</div>
-
-      <div id="fbe-tree"></div>
-      <p id="fbe-empty">${t('emptyInvite')}</p>
-
-      <div class="fbe-row fbe-row--tally">
-        <span id="fbe-count"></span>
-        <label class="fbe-check"><input type="checkbox" id="fbe-all"><span id="fbe-all-label">${t('selectAll')}</span></label>
-        <select id="fbe-since" title="${t('recentTip')}">
-          <option value="0">${t('recentHead')}</option>
-          <option value="7">${t('recentDays', 7)}</option>
-          <option value="30">${t('recentDays', 30)}</option>
-          <option value="90">${t('recentDays', 90)}</option>
-        </select>
-      </div>
-
-      <div class="fbe-step"><b>3</b>${t('step3')}</div>
-      <div class="fbe-row fbe-row--format">
-        <label class="fbe-lede" for="fbe-fmt">${t('formatLabel')}</label>
-        <select id="fbe-fmt" title="${t('fmtAutoTip')}">
-          <option value="auto">${t('fmtAuto')}</option>
-          <option value="md">Markdown</option>
-          <option value="docx">Word</option>
-          <option value="pdf">PDF</option>
-        </select>
-      </div>
-
-      <details id="fbe-more">
-        <summary>${t('moreSettings')}</summary>
-        <label class="fbe-opt"><input type="checkbox" id="fbe-img" checked>
-          <span>${t('optImages')}<em>${t('optImagesTip')}</em></span></label>
-        <label class="fbe-opt"><input type="checkbox" id="fbe-comment">
-          <span>${t('optComment')}<em>${t('optCommentTip')}</em></span></label>
-        <label class="fbe-opt"><input type="checkbox" id="fbe-dirs" checked>
-          <span>${t('optDirs')}<em>${t('optDirsTip')}</em></span></label>
-        <label class="fbe-opt"><input type="checkbox" id="fbe-num">
-          <span>${t('optNum')}<em>${t('optNumTip')}</em></span></label>
-        <label class="fbe-opt"><input type="checkbox" id="fbe-parent">
-          <span>${t('optParent')}<em>${t('optParentTip')}</em></span></label>
-        <label class="fbe-opt"><input type="checkbox" id="fbe-token" checked>
-          <span>${t('optToken')}<em>${t('optTokenTip')}</em></span></label>
-        <p id="fbe-hint">${t('hintCascade')}<br>${t('hintTri')}</p>
-      </details>
-      </div>
-
-      <div class="fbe-row fbe-row--go">
-        <button id="fbe-start" class="fbe-btn fbe-btn--go" disabled>${t('btnStart')}</button>
-        <button id="fbe-stop" class="fbe-btn" hidden>${t('btnStop')}</button>
-        <button id="fbe-retry" class="fbe-btn" hidden></button>
-      </div>
-
-      <div id="fbe-progress" hidden>
-        <div class="track"><div id="fbe-progress-fill"></div></div>
-        <span id="fbe-progress-text"></span>
-      </div>
-      <div id="fbe-log-wrap" hidden>
-        <div class="fbe-log-tools">
-          <button type="button" id="fbe-log-copy" class="fbe-log-copy"
-                  title="${t('copyLog')}">${t('copyLog')}</button>
+        <div id="fbe-main-view">
+          <div class="fbe-source-bar">
+            <select id="fbe-src" title="${t('srcTip')}">
+              <option value="wiki">${t('srcWiki')}</option>
+              <option value="folder">${t('srcFolder')}</option>
+              <option value="drive">${t('srcDrive')}</option>
+              <option value="urls">${t('srcUrls')}</option>
+            </select>
+            <button id="fbe-scan" class="fbe-btn">${ICO_REFRESH}<span id="fbe-scan-label">${t('listDocs')}</span></button>
+          </div>
+          <div id="fbe-url-row" class="fbe-url-drop" hidden>
+            <input type="file" id="fbe-url-file" accept=".txt,text/plain" hidden>
+            <button type="button" id="fbe-url-choose" class="fbe-btn">${ICO_UPLOAD}<span>${t('urlChooseFile')}</span></button>
+            <span class="fbe-url-meta">
+              <span id="fbe-url-name" class="fbe-file-name"></span>
+              <span class="fbe-url-hint">${t('urlDropHint')}</span>
+            </span>
+          </div>
+          <div class="fbe-tree-card">
+            <div class="fbe-tree-head">
+              <div class="fbe-search-wrap">
+                <span class="fbe-search-ico">${ICO_SEARCH}</span>
+                <input type="search" id="fbe-q" placeholder="${t('filterPlaceholder')}">
+                <button type="button" id="fbe-q-clear" class="fbe-q-clear" title="${t('clearFilter')}" aria-label="${t('clearFilter')}" hidden>${ICO_CLEAR}</button>
+              </div>
+              <div class="fbe-tally-bar">
+                <label class="fbe-check"><input type="checkbox" id="fbe-all"><span id="fbe-all-label">${t('selectAll')}</span></label>
+                <select id="fbe-since" title="${t('recentTip')}">
+                  <option value="0">${t('recentHead')}</option>
+                  <option value="7">${t('recentDays', 7)}</option>
+                  <option value="30">${t('recentDays', 30)}</option>
+                  <option value="90">${t('recentDays', 90)}</option>
+                </select>
+                <span id="fbe-count"></span>
+              </div>
+            </div>
+            <div id="fbe-tree"></div>
+            <p id="fbe-empty" data-state="invite">${t('emptyInvite')}</p>
+          </div>
         </div>
-        <pre id="fbe-log"></pre>
+
+        <details id="fbe-more">
+          <summary class="fbe-sr-summary">${t('moreSettings')}</summary>
+          <div class="fbe-settings-head">
+            <button type="button" id="fbe-settings-back" class="fbe-btn fbe-btn--ghost">${ICO_BACK}<span>${t('backToList')}</span></button>
+            <span class="fbe-settings-title">${t('settingsTitle')}</span>
+          </div>
+          <div class="fbe-preview-card">
+            <div class="fbe-preview-label">${t('previewLabel')}</div>
+            <div id="fbe-preview"></div>
+          </div>
+          <div class="fbe-opt-group">
+            <div class="fbe-opt-group-title">${t('settingsGroupContent')}</div>
+            <label class="fbe-opt" id="fbe-opt-img"><input type="checkbox" id="fbe-img" checked>
+              <span>${t('optImages')}<em>${t('optImagesTip')}</em><em class="fbe-opt-note" id="fbe-img-note" hidden>${t('optImagesInactive')}</em></span></label>
+            <label class="fbe-opt"><input type="checkbox" id="fbe-comment">
+              <span>${t('optComment')}<em>${t('optCommentTip')}</em></span></label>
+          </div>
+          <div class="fbe-opt-group">
+            <div class="fbe-opt-group-title">${t('settingsGroupNaming')}</div>
+            <label class="fbe-opt"><input type="checkbox" id="fbe-dirs" checked>
+              <span>${t('optDirs')}<em>${t('optDirsTip')}</em></span></label>
+            <label class="fbe-opt"><input type="checkbox" id="fbe-num">
+              <span>${t('optNum')}<em>${t('optNumTip')}</em></span></label>
+            <label class="fbe-opt" id="fbe-opt-parent"><input type="checkbox" id="fbe-parent">
+              <span>${t('optParent')}<em>${t('optParentTip')}</em><em class="fbe-opt-note" id="fbe-parent-note" hidden>${t('optParentRedundant')}</em></span></label>
+            <label class="fbe-opt"><input type="checkbox" id="fbe-token" checked>
+              <span>${t('optToken')}<em>${t('optTokenTip')}</em></span></label>
+          </div>
+          <p id="fbe-hint">${t('hintCascade')}<br>${t('hintTri')}</p>
+        </details>
+      </div>
+
+      <div class="fbe-dock">
+        <div class="fbe-format-bar">
+          <span class="fbe-lede">${t('formatLabel')}</span>
+          <select id="fbe-fmt" title="${t('fmtAutoTip')}" hidden>
+            <option value="auto">${t('fmtAuto')}</option>
+            <option value="md">Markdown</option>
+            <option value="docx">Word</option>
+            <option value="pdf">PDF</option>
+          </select>
+          <div class="fbe-seg" role="group" aria-label="${t('formatLabel')}">
+            <button type="button" class="fbe-seg-btn" data-fmt="auto" title="${t('fmtAutoTip')}">${t('fmtAuto')}</button>
+            <button type="button" class="fbe-seg-btn" data-fmt="md">MD</button>
+            <button type="button" class="fbe-seg-btn" data-fmt="docx">Word</button>
+            <button type="button" class="fbe-seg-btn" data-fmt="pdf">PDF</button>
+          </div>
+          <button type="button" id="fbe-settings-btn" class="fbe-btn fbe-btn--icon" aria-expanded="false">${ICO_GEAR}<span>${t('settingsBtn')}</span></button>
+        </div>
+        <button type="button" id="fbe-meta-summary" class="fbe-meta-summary"></button>
+
+        <div class="fbe-row fbe-row--go">
+          <button id="fbe-start" class="fbe-btn fbe-btn--go" disabled>${t('btnStart')}</button>
+          <button id="fbe-stop" class="fbe-btn" hidden>${t('btnStop')}</button>
+          <button id="fbe-retry" class="fbe-btn" hidden></button>
+        </div>
+
+        <div id="fbe-progress" hidden>
+          <div class="track"><div id="fbe-progress-fill"></div></div>
+          <span id="fbe-progress-text"></span>
+        </div>
+        <div id="fbe-log-wrap" hidden>
+          <div class="fbe-log-head">
+            <span class="fbe-log-title">${t('logTitle')}</span>
+            <button type="button" id="fbe-log-copy" class="fbe-log-copy"
+                    title="${t('copyLog')}">${ICO_COPY}<span class="fbe-log-copy-txt">${t('copyLog')}</span></button>
+          </div>
+          <pre id="fbe-log"></pre>
+        </div>
       </div>`;
 
     document.body.append(fab, panel);
 
     // 浮层的标准预期。只在焦点确实在面板里时才响应，免得抢了页面自己的 Esc。
-    // 输入框和下拉框有自己的 Esc 语义（清空搜索、收起选项），不能一并关掉面板。
+    // 设置视图打开时 Esc 先退回文档列表，不直接关面板；输入框和下拉框保留自己的 Esc 语义。
     panel.addEventListener('keydown', (e) => {
       const tag = e.target && e.target.tagName;
       const formControl = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
       if (e.key === 'Escape' && !running && !formControl) {
         e.stopPropagation();
-        closePanel();
+        if ($('fbe-more').open) {
+          $('fbe-more').open = false;
+          $('fbe-settings-btn').focus();
+        } else {
+          closePanel();
+        }
       }
     });
     const savedPos = readSettings()[FAB_POS_KEY] || {};
@@ -1948,18 +2216,62 @@
 
     $('fbe-scan').onclick = scan;
     $('fbe-q').oninput = applyFilter;
+    $('fbe-q-clear').onclick = () => {
+      $('fbe-q').value = '';
+      applyFilter();
+      $('fbe-q').focus();
+    };
     $('fbe-since').onchange = (e) => selectRecent(Number(e.target.value));
     // 来源跟着当前页面走（首次打开；之后每次 open 都会按当前 URL 重算）
     $('fbe-src').value = listedFor === 'urls' ? 'urls' : sourceForPath(location.pathname);
     loadSettings();
+    syncFormatUI();
+    syncSettingsView();
     updateSourceControls();
-    SETTING_IDS.forEach((id) => { $(id).addEventListener('change', saveSettings); });
+    SETTING_IDS.forEach((id) => {
+      $(id).addEventListener('change', () => {
+        saveSettings();
+        syncFormatUI();
+      });
+    });
+    panel.querySelectorAll('.fbe-seg-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const fmtSel = $('fbe-fmt');
+        if (fmtSel.value === btn.dataset.fmt) return;
+        fmtSel.value = btn.dataset.fmt;
+        fmtSel.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+    });
+    $('fbe-more').addEventListener('toggle', syncSettingsView);
+    $('fbe-settings-btn').onclick = () => { $('fbe-more').open = !$('fbe-more').open; };
+    $('fbe-meta-summary').onclick = () => { $('fbe-more').open = true; };
+    $('fbe-settings-back').onclick = () => {
+      $('fbe-more').open = false;
+      $('fbe-settings-btn').focus();
+    };
+
     $('fbe-src').onchange = updateSourceControls;
     $('fbe-url-choose').onclick = () => $('fbe-url-file').click();
     $('fbe-url-file').onchange = (e) => {
       selectedUrlFile = e.target.files[0] || null;
       updateSourceControls();
     };
+    const urlRow = $('fbe-url-row');
+    urlRow.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (!scanning) urlRow.classList.add('is-dragover');
+    });
+    urlRow.addEventListener('dragleave', () => { urlRow.classList.remove('is-dragover'); });
+    urlRow.addEventListener('drop', (e) => {
+      e.preventDefault();
+      urlRow.classList.remove('is-dragover');
+      if (scanning) return;
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        selectedUrlFile = file;
+        updateSourceControls();
+      }
+    });
     $('fbe-all').onchange = (e) => {
       // 全选只作用于「可见且可勾」的行：被筛选藏起来的行不该被顺手打包。
       // 直接赋值不走 click —— click 会触发级联，把隐藏的子行也勾上。
@@ -1983,7 +2295,7 @@
       await loadLocale(e.target.value);
       rebuildPanel();
     };
-    showEmpty(rows.length ? '' : emptyInviteText());
+    showEmpty(rows.length ? '' : emptyInviteText(), false, listedEmpty ? 'empty' : 'invite');
     refreshCount();
   }
 
@@ -1992,6 +2304,7 @@
   function rebuildPanel() {
     const panel = $('fbe-panel');
     const wasOpen = panel && !panel.hidden;
+    const wasSettingsOpen = $('fbe-more') ? $('fbe-more').open : false;
     const logText = $('fbe-log') ? $('fbe-log').textContent : '';
     const checkedBefore = checkboxes().map((c) => c.checked);
     const query = $('fbe-q') ? $('fbe-q').value : '';
@@ -2049,13 +2362,18 @@
       $('fbe-start').hidden = true;
       $('fbe-stop').hidden = false;
       $('fbe-scan').disabled = true;
+      $('fbe-progress').classList.add('is-running');
     } else if (failed.length) {
       $('fbe-retry').hidden = false;
       $('fbe-retry').textContent = t('btnRetry', failed.length);
     }
     if (scanning) {
       showEmpty(scanBefore && scanBefore.visible ? scanBefore.text : t('listing'),
-        scanBefore ? scanBefore.busy : true);
+        scanBefore ? scanBefore.busy : true, 'busy');
+    }
+    if (wasSettingsOpen) {
+      $('fbe-more').open = true;
+      syncSettingsView();
     }
     if (wasOpen) {
       $('fbe-fab').hidden = true;

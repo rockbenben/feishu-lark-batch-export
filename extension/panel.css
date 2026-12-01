@@ -1,301 +1,569 @@
-/* 面板的视觉身份跟 logo、社交图同一套：墨色的柜子，里面装着纸。
+/* 面板的视觉身份跟 logo、社交图同一套：墨色的柜子，里面装着暖纸与琥珀信号色。
    刻意不用飞书蓝 —— 这是这个工具唯一属于自己的界面，不该 cosplay 宿主应用。 */
 #fbe-fab, #fbe-panel {
   --ink: #101C22;
   --slate: #1E3440;
   --paper: #F2EDE4;
+  --card: #FAF8F4;
+  --card-pure: #FFFFFF;
   --amber: #E8A33D;
   --amber-deep: #A9640F;
-  --text: #46545C;
-  --dim: #5E6A72;
-  --line: rgba(16, 28, 34, .13);
+  --amber-hover: #91540B;
+  --amber-soft: rgba(169, 100, 15, .10);
+  --text: #1F2D34;
+  --dim: #53616A;
+  --line: rgba(16, 28, 34, .11);
+  --line-strong: rgba(16, 28, 34, .21);
+  --danger: #9E2A1F;
   --mono: "Sarasa Fixed SC Nerd Font", "Sarasa Mono SC", ui-monospace, Consolas, Menlo, monospace;
   --sans: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
+#fbe-fab, #fbe-panel, #fbe-panel * { box-sizing: border-box }
+
 /* display 会盖掉 [hidden] 的 UA 样式，这几条必须在前面兜住 */
 #fbe-panel[hidden], #fbe-fab[hidden], #fbe-tree[hidden], #fbe-empty[hidden],
 #fbe-tree div[hidden], #fbe-progress[hidden], #fbe-log-wrap[hidden],
-#fbe-url-row[hidden] { display: none }
+#fbe-url-row[hidden], #fbe-q-clear[hidden], #fbe-fmt[hidden],
+#fbe-start[hidden], #fbe-stop[hidden], #fbe-retry[hidden],
+.fbe-opt-note[hidden] { display: none }
 
-/* right/bottom 由 JS 设（可拖动、位置记住），这里只是 JS 跑起来之前的兜底值。
-   touch-action:none 是 pointer 事件拖拽必需的，否则触屏上会被滚动手势抢走。 */
-/* 只有文字，没有记号。按钮上任何一个小色块都会被读成状态灯 —— 试过一颗琥珀方块，
-   在媒体控件的语汇里那就是停止/暂停。身份由工具栏图标和面板页眉承担，这里不需要。 */
+/* ── 悬浮按钮：带上品牌三行缩进勾选图标 ── */
 #fbe-fab {
   position: fixed; right: 20px; bottom: 150px; z-index: 2147483000;
-  padding: 9px 15px; border: 0; border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 14px; border: 0; border-radius: 10px;
   background: var(--ink); color: var(--paper);
   font: 500 13px/1 var(--sans); letter-spacing: .01em;
   cursor: grab; touch-action: none; user-select: none;
-  box-shadow: 0 3px 14px rgba(16, 28, 34, .3);
+  box-shadow: 0 6px 20px rgba(16, 28, 34, .28), 0 0 0 1px rgba(242, 237, 228, .12);
+  transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease;
 }
-#fbe-fab:hover { background: var(--slate) }
-#fbe-fab:active { cursor: grabbing }
+#fbe-fab:hover {
+  background: var(--slate);
+  box-shadow: 0 8px 24px rgba(16, 28, 34, .34), 0 0 0 1px rgba(242, 237, 228, .16);
+}
+#fbe-fab:active { cursor: grabbing; transform: scale(.98) }
+#fbe-fab .fbe-brand-ico { flex: none }
 
+/* ── 主面板外壳 ── */
 #fbe-panel {
   position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
-  /* 窄视口（分屏 1/4、手机浏览器）下面板左缘不该被 right:20 顶出屏幕外 */
-  width: min(428px, calc(100vw - 24px)); max-height: 82vh; display: flex; flex-direction: column;
+  width: min(436px, calc(100vw - 24px));
+  max-height: min(84vh, 720px);
+  display: flex; flex-direction: column;
   background: var(--paper); color: var(--text);
-  border-radius: 10px; overflow: hidden;
-  font: 13px/1.6 var(--sans);
-  box-shadow: 0 18px 48px rgba(16, 28, 34, .28), 0 0 0 1px rgba(16, 28, 34, .1);
+  border-radius: 12px; overflow: hidden;
+  font: 13px/1.55 var(--sans);
+  box-shadow: 0 22px 56px rgba(16, 28, 34, .30), 0 0 0 1px rgba(16, 28, 34, .12);
 }
-
-/* ── 页眉：柜体 ── */
-/* 页眉用无衬线：等宽的中日韩字每字都是全宽，再加字距就散架了。
-   等宽留给真正需要对齐的地方 —— 树、文件名、数字。 */
-#fbe-panel header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 11px 14px; background: var(--ink); color: var(--paper);
-  font: 500 13px/1.2 var(--sans); letter-spacing: .02em;
-}
-.fbe-head-right { display: flex; align-items: center; gap: 9px }
-#fbe-repo { display: flex; color: rgba(242, 237, 228, .5) }
-#fbe-repo:hover { color: var(--paper) }
-
-/* 语言必须留在明处：看不懂当前界面语言的人，正是最需要找到它的人 ——
-   把它藏进一个中文标题的折叠区里，等于让他先读懂中文才能改成英文。
-   选择器要写成 #fbe-panel #fbe-lang（2,0,0）才压得住下面的
-   #fbe-panel select（1,0,1）—— 之前就是被它盖成白底，像块贴在墨色页眉上的补丁。 */
-#fbe-panel #fbe-lang {
-  padding: 3px 6px; border-radius: 4px;
-  border: 1px solid rgba(242, 237, 228, .28);
-  background: rgba(242, 237, 228, .07); color: var(--paper);
-  font: 11.5px/1.3 var(--sans);
-}
-#fbe-panel #fbe-lang:hover { border-color: rgba(242, 237, 228, .5) }
-#fbe-panel #fbe-lang option { color: #1f2329; background: #fff }
-/* 必须是 button：原来写成 span，键盘用户聚焦不到，也就没有任何办法关掉面板 */
-#fbe-close {
-  border: 0; background: transparent; padding: 0 2px; cursor: pointer;
-  font: 17px/1 var(--sans); color: rgba(242, 237, 228, .55);
-}
-#fbe-close:hover { color: var(--paper) }
-
-/* ── 步骤条 ──
-   这个面板真的是三步走（列出 → 勾选 → 导出），序号在这里是内容本身的结构，
-   不是装饰。新用户光看下拉框和按钮名猜不出顺序，写出来就不用猜。 */
-.fbe-step {
-  display: flex; align-items: center; gap: 7px;
-  padding: 10px 14px 5px; color: var(--dim);
-  font-size: 11.5px; letter-spacing: .02em;
-}
-.fbe-step b {
-  flex: none; width: 15px; height: 15px; border-radius: 50%;
-  background: rgba(16, 28, 34, .1); color: var(--text);
-  font: 600 10px/15px var(--sans); text-align: center;
-}
-
-/* ── 骨架 ──
-   面板 = 页眉 + 可滚动的中段 + 钉在底部的操作区。
-   这不是为了好看：flex 子项默认 flex-shrink:1，全都设成 flex:none 之后面板
-   就有了约 600px 的最小高度，而面板是 overflow:hidden —— 视口低于 ~735px
-   （1366×768 的笔记本去掉浏览器界面就是这个数）时，底部的「开始导出」会被
-   直接裁掉。主操作任何时候都不该滚出视线，所以它钉在下面，中段自己滚。 */
 #fbe-panel > * { flex: none }
-#fbe-panel > #fbe-body { flex: 1; min-height: 0; overflow-y: auto;
-  display: flex; flex-direction: column }
-#fbe-body > * { flex: none }
-#fbe-body > #fbe-tree, #fbe-body > #fbe-empty { flex: 1 }
 
-/* ── 行 ── */
-
-.fbe-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 9px 14px; border-bottom: 1px solid var(--line);
+/* ── 页眉 ── */
+#fbe-panel header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px; background: var(--ink); color: var(--paper);
 }
-.fbe-row--find #fbe-q { flex: 1; min-width: 0 }
-.fbe-row--file { padding-top: 7px; padding-bottom: 7px }
-.fbe-file-name {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--dim); font: 11.5px/1.4 var(--mono);
+.fbe-brand {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 600 13.5px/1.2 var(--sans); letter-spacing: .01em;
+  min-width: 0;
 }
-.fbe-row--tally { font-size: 12px; color: var(--dim) }
-.fbe-row--tally #fbe-count { flex: 1; font-variant-numeric: tabular-nums }
-/* 「导出为」和「更多设置」是同一件事的两半，中间不该有线把它们切开 */
-.fbe-row--format { border-bottom: 0; padding-bottom: 4px }
-.fbe-row--go { border-bottom: 0; padding: 12px 14px }
-.fbe-lede { color: var(--dim); font-size: 12px }
-
-#fbe-panel select,
-#fbe-panel input[type=search] {
-  padding: 5px 7px; border: 1px solid var(--line); border-radius: 5px;
-  background: #FBF9F5; color: var(--text);
-  font: 12px/1.4 var(--sans); box-sizing: border-box;
+.fbe-brand .fbe-brand-ico { flex: none }
+.fbe-head-right { display: flex; align-items: center; gap: 8px; flex: none }
+#fbe-repo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 6px;
+  color: rgba(242, 237, 228, .58);
+  transition: color .15s ease, background-color .15s ease;
 }
-#fbe-panel input[type=search]::placeholder { color: var(--dim) }
-#fbe-panel select:disabled,
-#fbe-panel input[type=search]:disabled { opacity: .45 }
+#fbe-repo:hover { color: var(--paper); background: rgba(242, 237, 228, .10) }
 
+#fbe-panel #fbe-lang {
+  appearance: none; -webkit-appearance: none;
+  padding: 3px 22px 3px 8px; border-radius: 6px;
+  border: 1px solid rgba(242, 237, 228, .24);
+  background-color: rgba(242, 237, 228, .08);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23F2EDE4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1.5 1.5 5 4.8 8.5 1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  color: var(--paper);
+  font: 11.5px/1.35 var(--sans);
+  cursor: pointer;
+}
+#fbe-panel #fbe-lang:hover { border-color: rgba(242, 237, 228, .48); background-color: rgba(242, 237, 228, .13) }
+#fbe-panel #fbe-lang option { color: #1F2D34; background: #fff }
+
+#fbe-close {
+  border: 0; background: transparent; padding: 0; cursor: pointer;
+  width: 24px; height: 24px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 18px/1 var(--sans); color: rgba(242, 237, 228, .62);
+  transition: color .15s ease, background-color .15s ease;
+}
+#fbe-close:hover { color: var(--paper); background: rgba(242, 237, 228, .12) }
+
+/* ── 中段主体：主视图 / 设置视图互斥切换 ── */
+#fbe-body {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column;
+  padding: 10px 12px;
+}
+#fbe-main-view {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 9px;
+}
+#fbe-panel.fbe-settings-open #fbe-main-view,
+#fbe-panel:has(#fbe-more[open]) #fbe-main-view,
+#fbe-panel.fbe-settings-open #fbe-log-wrap,
+#fbe-panel:has(#fbe-more[open]) #fbe-log-wrap,
+#fbe-panel.fbe-settings-open #fbe-progress,
+#fbe-panel:has(#fbe-more[open]) #fbe-progress { display: none }
+#fbe-more:not([open]) { display: none }
+#fbe-more[open] { display: flex; flex-direction: column; gap: 10px }
+
+/* ── 顶部来源栏 ── */
+.fbe-source-bar { display: flex; align-items: center; gap: 8px; flex: none }
+#fbe-panel #fbe-src {
+  flex: 1; min-width: 0; height: 32px;
+  appearance: none; -webkit-appearance: none;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--line-strong); border-radius: 7px;
+  background-color: var(--card-pure);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath fill='none' stroke='%2353616A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M1.5 1.5 5.5 5.2 9.5 1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: var(--text);
+  font: 500 12.5px/1 var(--sans);
+  cursor: pointer;
+}
+#fbe-panel #fbe-src:hover:not(:disabled) { border-color: rgba(16, 28, 34, .32) }
+#fbe-panel #fbe-src:disabled { opacity: .5; cursor: default }
+
+/* ── 按钮基座 ── */
 .fbe-btn {
-  padding: 6px 13px; border: 1px solid var(--line); border-radius: 5px;
-  background: #FBF9F5; color: var(--text);
-  font: 12px/1.4 var(--sans); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 7px;
+  background: var(--card-pure); color: var(--text);
+  font: 500 12px/1.2 var(--sans); cursor: pointer; white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease, transform .08s ease;
 }
-.fbe-btn:hover:not(:disabled) { background: #fff; border-color: rgba(16, 28, 34, .22) }
-/* 按下要有交代 —— 复制钮早就有这 1px，主键不该反而没有 */
+.fbe-btn:hover:not(:disabled) { background: #fff; border-color: rgba(16, 28, 34, .34) }
 .fbe-btn:active:not(:disabled) { transform: translateY(1px) }
 .fbe-btn:disabled { opacity: .45; cursor: default }
+.fbe-btn--ghost { background: transparent; border-color: var(--line) }
+.fbe-btn--ghost:hover:not(:disabled) { background: rgba(16, 28, 34, .05) }
 
-/* 唯一的重色控件：整条流程只有这一个「现在开始」。
-   底色必须压到白字 ≥4.5:1（#A9640F=4.65），它是全板最小的大字主键，没有豁免可言。 */
+#fbe-scan { flex: none; height: 32px; padding: 0 11px }
+#fbe-scan.fbe-btn--go { padding: 0 14px; border: 0; flex: 0 0 auto }
+#fbe-scan.fbe-btn--subtle { background: var(--card); color: var(--text) }
+#fbe-scan.fbe-btn--subtle:hover:not(:disabled) { background: var(--card-pure) }
+
+/* 唯一重色控件：当前流程里最显眼的下一步 */
 .fbe-btn--go {
-  flex: 1; padding: 10px 16px; border: 0; border-radius: 6px;
+  flex: 1; padding: 10px 16px; border: 0; border-radius: 8px;
   background: var(--amber-deep); color: #fff;
-  font: 600 13px/1.4 var(--sans); letter-spacing: .02em;
+  font: 600 13px/1.35 var(--sans); letter-spacing: .01em;
+  box-shadow: 0 2px 6px rgba(169, 100, 15, .22);
 }
-.fbe-btn--go:hover:not(:disabled) { background: #935609 }
-/* 没东西可导时它不该是屏幕上最重的一块 —— 退成描边，别抢注意力。
-   描边用 outline 不用 box-shadow：高对比模式下系统会剥掉阴影，描边则被重绘保留。 */
+.fbe-btn--go:hover:not(:disabled) { background: var(--amber-hover) }
 .fbe-btn--go:disabled {
-  background: transparent; color: var(--dim); opacity: 1;
-  outline: 1px solid var(--line); outline-offset: -1px;
+  background: transparent; color: var(--dim); opacity: 1; box-shadow: none;
+  outline: 1px solid var(--line-strong); outline-offset: -1px;
 }
 
-/* 运行中主行只剩一个动作：start 由 JS 隐藏，「停止」接管整行。
-   它是刹车不是第二个油门 —— 加宽但不给重色，用红字+红描边表意。 */
 #fbe-stop {
-  flex: 1; padding: 10px 16px; font-weight: 600;
-  color: #9E2A1F; border-color: rgba(158, 42, 31, .45);
+  flex: 1; padding: 10px 16px; border-radius: 8px; font: 600 13px/1.35 var(--sans);
+  color: var(--danger); border-color: rgba(158, 42, 31, .45); background: #FDF6F5;
 }
-#fbe-stop:hover:not(:disabled) { background: #FBF3F1; border-color: rgba(158, 42, 31, .65) }
+#fbe-stop:hover:not(:disabled) { background: #FAEAE8; border-color: rgba(158, 42, 31, .7) }
 
-.fbe-check { display: flex; align-items: center; gap: 5px; cursor: pointer;
-  font: 12px/1 var(--sans); color: var(--text) }
+#fbe-retry {
+  flex: 0 0 auto; padding: 10px 12px; border-radius: 8px;
+  color: var(--amber-deep); border-color: rgba(169, 100, 15, .45);
+  background: var(--card-pure); font-weight: 600;
+}
+#fbe-retry:hover:not(:disabled) { background: #FFFBF4; border-color: var(--amber-deep) }
 
-/* ── 装箱单：这个面板的主角 ── */
-/* 88px ≈ 三行。再矮就不像个列表了；但也不能更高，否则小屏上中段挤不下。
-   scrollbar-gutter 留槽：滚动条出现的那一瞬间，右对齐的类型列不该整体跳 15px。
-   渐隐只盖住末行最下面那一小截（行高 26px，渐隐 15px < 半行），
-   所以读起来是「这一行还没完，下面有」，而不是被拦腰切断。 */
+/* ── URL TXT 拖拽投放区 ── */
+.fbe-url-drop {
+  flex: none; display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border: 1.5px dashed var(--line-strong); border-radius: 8px;
+  background: var(--card);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.fbe-url-drop.is-dragover { border-color: var(--amber-deep); background: var(--amber-soft) }
+.fbe-url-drop.has-file {
+  border-style: solid; border-color: rgba(169, 100, 15, .34); background: var(--card-pure);
+}
+#fbe-url-choose { flex: none; height: 28px; padding: 0 10px }
+.fbe-url-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px }
+.fbe-file-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text); font: 500 11.5px/1.3 var(--mono);
+}
+.fbe-url-drop:not(.has-file) .fbe-file-name { color: var(--dim); font-family: var(--sans); font-weight: 400 }
+.fbe-url-hint { font-size: 11px; line-height: 1.3; color: var(--dim) }
+
+/* ── 文档清单卡片（搜索 + 勾选工具栏 + 树） ── */
+.fbe-tree-card {
+  flex: 1; min-height: 170px;
+  display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16, 28, 34, .04);
+}
+.fbe-tree-head {
+  flex: none; background: var(--card-pure);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 10px 7px;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.fbe-search-wrap { position: relative; display: flex; align-items: center }
+.fbe-search-ico {
+  position: absolute; left: 9px; color: var(--dim);
+  pointer-events: none; display: inline-flex;
+}
+#fbe-panel #fbe-q {
+  appearance: none; -webkit-appearance: none;
+  width: 100%; height: 30px; padding: 0 28px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: var(--card); color: var(--text);
+  font: 12.5px/1.4 var(--sans);
+}
+#fbe-panel #fbe-q:focus { background: var(--card-pure); border-color: var(--amber-deep); outline: none }
+#fbe-panel #fbe-q::placeholder { color: var(--dim) }
+#fbe-panel #fbe-q:disabled { background: rgba(16, 28, 34, .03); color: var(--dim); cursor: default }
+#fbe-panel #fbe-q:disabled::placeholder { color: rgba(83, 97, 106, .58) }
+.fbe-search-wrap:has(#fbe-q:disabled) .fbe-search-ico { opacity: .52 }
+#fbe-panel #fbe-q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none }
+.fbe-q-clear {
+  position: absolute; right: 5px; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: 4px; background: transparent; color: var(--dim);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.fbe-q-clear:hover { background: rgba(16, 28, 34, .08); color: var(--text) }
+
+.fbe-tally-bar { display: flex; align-items: center; gap: 8px; min-height: 24px }
+.fbe-check {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font: 500 12px/1.2 var(--sans); color: var(--text); user-select: none;
+}
+#fbe-panel #fbe-since {
+  height: 24px; max-width: 152px;
+  appearance: none; -webkit-appearance: none;
+  padding: 0 22px 0 8px;
+  border: 1px solid var(--line); border-radius: 5px;
+  background-color: var(--card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'%3E%3Cpath fill='none' stroke='%2353616A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1.5 1.5 4.5 4.5 7.5 1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  color: var(--dim); font: 11.5px/1 var(--sans); cursor: pointer;
+}
+#fbe-panel #fbe-since:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text) }
+#fbe-panel #fbe-since:disabled { opacity: .45; cursor: default }
+#fbe-count {
+  margin-left: auto; font: 500 11.5px/1.2 var(--mono);
+  font-variant-numeric: tabular-nums; color: var(--dim); white-space: nowrap;
+}
+
+/* ── 自定义复选框 ── */
+#fbe-panel input[type=checkbox] {
+  appearance: none; -webkit-appearance: none;
+  flex: none; width: 15px; height: 15px; margin: 0;
+  border: 1.5px solid rgba(16, 28, 34, .30); border-radius: 4px;
+  background: var(--card-pure); cursor: pointer;
+  background-repeat: no-repeat; background-position: center;
+  transition: background-color .12s ease, border-color .12s ease;
+}
+#fbe-panel input[type=checkbox]:hover:not(:disabled) { border-color: var(--amber-deep) }
+#fbe-panel input[type=checkbox]:checked {
+  background-color: var(--amber-deep); border-color: var(--amber-deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.5 6.2 5 8.7 9.5 3.5'/%3E%3C/svg%3E");
+}
+#fbe-panel input[type=checkbox]:indeterminate {
+  background-color: var(--amber-soft); border-color: var(--amber-deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='2.5' y='5' width='7' height='2' rx='1' fill='%23A9640F'/%3E%3C/svg%3E");
+}
+#fbe-panel input[type=checkbox]:disabled {
+  opacity: .42; cursor: default; background-color: rgba(16, 28, 34, .04);
+}
+#fbe-tree .fbe-group input[type=checkbox]:disabled { opacity: .6 }
+#fbe-tree .fbe-group input[type=checkbox]:indeterminate { opacity: 1 }
+
+/* ── 文档树 ── */
 #fbe-tree {
-  overflow: auto; min-height: 88px; padding: 5px 0; scrollbar-gutter: stable;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 15px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 15px), transparent);
+  flex: 1; min-height: 112px;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 5px 0; scrollbar-gutter: stable;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
+#fbe-tree:not(.fbe-filtering) > div.fbe-collapsed-hide { display: none }
 #fbe-tree > div {
-  display: flex; align-items: center; gap: 8px;
-  padding: 3px 14px; white-space: nowrap;
+  position: relative;
+  display: flex; align-items: center; gap: 6px;
+  min-height: 30px; padding-top: 2px; padding-bottom: 2px; padding-right: 10px;
+  white-space: nowrap;
+}
+/* 层级垂直参考线：左缘对齐父级折叠三角中线，只在 depth > 0 时出现 */
+#fbe-tree > div::before {
+  content: ""; position: absolute; left: 22px; top: 0; bottom: 0;
+  width: calc(var(--depth, 0) * 16px);
+  background: repeating-linear-gradient(
+    to right,
+    rgba(16, 28, 34, .09) 0 1px,
+    transparent 1px 16px
+  );
+  pointer-events: none;
 }
 #fbe-tree > div:hover { background: rgba(16, 28, 34, .045) }
+#fbe-tree > div.is-checked { background: rgba(232, 163, 61, .09) }
+#fbe-tree > div.is-checked:hover { background: rgba(232, 163, 61, .15) }
+
+.fbe-fold, .fbe-fold-spacer {
+  flex: none; width: 16px; height: 20px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.fbe-fold {
+  border: 0; padding: 0; border-radius: 4px;
+  background: transparent; color: var(--dim); cursor: pointer;
+}
+.fbe-fold:hover { background: rgba(16, 28, 34, .08); color: var(--ink) }
+.fbe-fold svg { transition: transform .14s ease; transform: rotate(90deg) }
+.fbe-fold.is-collapsed svg { transform: rotate(0deg) }
+
+.fbe-ico {
+  flex: none; width: 15px; height: 15px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.fbe-ico--folder { color: var(--amber-deep) }
+.fbe-ico--doc { color: #355464 }
+.fbe-ico--sheet { color: #266A43 }
+.fbe-ico--base { color: #6B4D84 }
+.fbe-ico--file { color: var(--dim) }
+.fbe-ico--dead { color: var(--dim) }
+
 .fbe-name {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
-  font: 12.5px/1.6 var(--mono); color: var(--text);
+  font: 450 12.5px/1.45 var(--sans); color: var(--text);
 }
-/* 类型右对齐成一列 —— 这一列才让它读起来像清单，而不是文件选择器 */
-.fbe-kind {
-  flex: none; font: 11px/1.6 var(--mono); font-style: normal;
-  color: var(--dim); letter-spacing: .04em;
-}
-/* 勾选框的琥珀要一视同仁：只给树里定色的话，计数行的「全选」会露出系统蓝 */
-#fbe-panel input[type=checkbox] { accent-color: var(--amber-deep) }
-#fbe-tree input[type=checkbox] { flex: none; margin: 0 }
-/* 导不出来的类型：勾不上，也别让它看起来像能勾 */
-.fbe-dead { opacity: .42 }
+/* 目录行保持清晰可读（不再用 42% 透明度跟不可导出项混为一谈） */
+.fbe-group .fbe-name { font-weight: 600; color: var(--ink); cursor: pointer }
+.fbe-dead { opacity: .48 }
 .fbe-dead .fbe-name { cursor: default }
-/* 目录框不可勾，但目录名是「选整个目录」的入口，光标要告诉人这里能点 */
-.fbe-group .fbe-name { cursor: pointer }
 
+.fbe-kind {
+  flex: none; font: 10.5px/1.3 var(--mono); font-style: normal;
+  color: var(--dim); padding: 2px 6px; border-radius: 4px;
+  background: rgba(16, 28, 34, .048); letter-spacing: .02em;
+}
+.fbe-group .fbe-kind { background: var(--amber-soft); color: var(--amber-deep) }
+
+/* ── 空态与进度提示 ── */
 #fbe-empty {
-  min-height: 88px; margin: 0;
-  display: flex; align-items: center; justify-content: center; text-align: center;
-  padding: 20px 34px; color: var(--dim); font-size: 12.5px;
+  flex: 1; min-height: 112px; margin: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; text-align: center; padding: 22px 28px;
+  color: var(--dim); font-size: 12.5px; line-height: 1.6;
 }
-/* 扫描要跑几分钟（大知识库），静帧的「正在列出…」和卡死无法区分。
-   busy 类由 JS 在列出中挂上，整句缓慢呼吸 —— 一次导出要盯十分钟，值得知道它还活着。 */
-#fbe-empty.busy { animation: fbe-breathe 1.5s ease-in-out infinite }
-@keyframes fbe-breathe { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+#fbe-empty::before {
+  content: ""; width: 32px; height: 32px; border-radius: 50%;
+  background-color: rgba(16, 28, 34, .055);
+  background-repeat: no-repeat; background-position: center; background-size: 16px 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2353616A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2h5.2L12.5 5.3V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z'/%3E%3Cpath d='M9 2v3.5h3.5M5.5 8.5h5'/%3E%3C/svg%3E");
+}
+#fbe-empty[data-state="busy"]::before {
+  background-color: var(--amber-soft);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23A9640F' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M13.5 8a5.5 5.5 0 1 1-1.6-3.9'/%3E%3C/svg%3E");
+  animation: fbe-spin 1s linear infinite;
+}
+#fbe-empty[data-state="error"]::before {
+  background-color: rgba(158, 42, 31, .09);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239E2A1F' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='5.8'/%3E%3Cpath d='M8 5.2v3.4M8 10.9h.01'/%3E%3C/svg%3E");
+}
+#fbe-empty[data-state="nomatch"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2353616A' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.2'/%3E%3Cpath d='m10.3 10.3 3 3'/%3E%3C/svg%3E");
+}
+#fbe-empty.busy { animation: fbe-breathe 1.6s ease-in-out infinite }
+@keyframes fbe-breathe { 0%, 100% { opacity: 1 } 50% { opacity: .52 } }
+@keyframes fbe-spin { to { transform: rotate(360deg) } }
 
-/* ── 更多设置：默认收起。默认值本来就该是对的，多数人不用打开 ── */
-#fbe-more { border-bottom: 1px solid var(--line) }
-/* 原来是一行灰字，看着像脚注不像控件，新用户根本不会去点 */
-#fbe-more > summary {
-  display: inline-flex; align-items: center; gap: 5px;
-  margin: 0 14px 10px; padding: 5px 11px 5px 9px;
-  border: 1px solid var(--line); border-radius: 5px; background: #FBF9F5;
-  cursor: pointer; color: var(--text); font-size: 12px;
-  list-style: none; user-select: none;
+/* ── 独立设置视图 ── */
+.fbe-sr-summary {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
 }
-#fbe-more > summary:hover { background: #fff; border-color: rgba(16, 28, 34, .22) }
-#fbe-more > summary::-webkit-details-marker { display: none }
-#fbe-more > summary::before { content: "▸ "; font-size: 10px }
-#fbe-more[open] > summary::before { content: "▾ " }
-#fbe-more > summary:hover { color: var(--text) }
-/* flex-start：说明有两行时，方框必须对齐标题那一行，不能跟整块居中 */
+.fbe-settings-head { display: flex; align-items: center; gap: 8px }
+#fbe-settings-back { padding: 5px 9px; font-size: 12px }
+.fbe-settings-title { font: 600 13.5px/1.2 var(--sans); color: var(--ink) }
+
+.fbe-preview-card {
+  background: var(--ink); color: var(--paper);
+  border-radius: 9px; padding: 10px 12px;
+}
+.fbe-preview-label {
+  font-size: 11px; color: rgba(242, 237, 228, .66); margin-bottom: 4px;
+}
+#fbe-preview { font: 11.5px/1.6 var(--mono); word-break: break-all }
+.fbe-preview-path { color: var(--amber) }
+.fbe-preview-img { color: rgba(242, 237, 228, .72); margin-top: 2px }
+
+.fbe-opt-group {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 9px; overflow: hidden;
+}
+.fbe-opt-group-title {
+  padding: 6px 12px; font-size: 11.5px; font-weight: 600; color: var(--dim);
+  border-bottom: 1px solid var(--line); background: rgba(16, 28, 34, .025);
+}
 .fbe-opt {
   display: flex; align-items: flex-start; gap: 9px;
-  padding: 6px 16px 7px; cursor: pointer;
+  padding: 7px 12px; cursor: pointer;
   font-size: 12.5px; font-weight: 500; color: var(--text);
+  border-bottom: 1px solid var(--line);
 }
-.fbe-opt:hover { background: rgba(16, 28, 34, .045) }
-.fbe-opt input { flex: none; margin: 2px 0 0; accent-color: var(--amber-deep) }
-.fbe-opt em { display: block; font-style: normal; font-weight: 400; color: var(--dim);
-  font-size: 11.5px; line-height: 1.6; margin-top: 2px }
+.fbe-opt:last-child { border-bottom: 0 }
+.fbe-opt:hover { background: rgba(16, 28, 34, .035) }
+.fbe-opt input { margin-top: 2px }
+.fbe-opt em {
+  display: block; font-style: normal; font-weight: 400; color: var(--dim);
+  font-size: 11.5px; line-height: 1.5; margin-top: 2px;
+}
+.fbe-opt.is-muted > span { opacity: .72 }
+.fbe-opt .fbe-opt-note { color: var(--amber-deep); font-weight: 500; margin-top: 3px }
+
 #fbe-hint {
-  margin: 5px 0 0; padding: 9px 16px 11px;
-  border-top: 1px solid var(--line);
-  color: var(--dim); font-size: 11.5px; line-height: 1.65;
+  margin: 0; padding: 2px 4px 4px;
+  color: var(--dim); font-size: 11.5px; line-height: 1.6;
 }
 
-/* ── 运行时 ── */
+/* ── 底部固定导出区 ── */
+.fbe-dock {
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 10px 12px 11px;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.fbe-format-bar { display: flex; align-items: center; gap: 8px }
+.fbe-lede { font-size: 12px; font-weight: 500; color: var(--dim); white-space: nowrap }
+
+.fbe-seg {
+  flex: 1; min-width: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 2px;
+  background: rgba(16, 28, 34, .07); border-radius: 7px;
+}
+.fbe-seg-btn {
+  border: 0; border-radius: 5px; background: transparent; color: var(--dim);
+  padding: 5px 4px; font: 500 11.5px/1.2 var(--sans); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color .14s ease, color .14s ease, box-shadow .14s ease;
+}
+.fbe-seg-btn:hover { color: var(--ink) }
+.fbe-seg-btn.is-active {
+  background: var(--card-pure); color: var(--ink); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 28, 34, .12);
+}
+
+.fbe-btn--icon { height: 28px; padding: 0 9px; font-size: 11.5px }
+#fbe-settings-btn[aria-expanded="true"] {
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
+}
+
+.fbe-meta-summary {
+  border: 0; background: transparent; padding: 0 2px; text-align: left;
+  color: var(--dim); font: 11px/1.35 var(--sans); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fbe-meta-summary:hover { color: var(--text) }
+
+.fbe-row--go { display: flex; align-items: center; gap: 8px; padding: 0; border: 0 }
+
+/* ── 运行时进度与日志抽屉 ── */
 #fbe-progress {
   display: flex; align-items: center; gap: 10px;
-  padding: 9px 14px; border-top: 1px solid var(--line);
-  font: 11.5px/1 var(--mono); color: var(--dim);
+  padding-top: 2px;
+  font: 11.5px/1.2 var(--mono); color: var(--dim);
 }
-#fbe-progress .track { flex: 1; height: 3px; border-radius: 2px;
-  background: rgba(16, 28, 34, .12); overflow: hidden }
-#fbe-progress-fill { height: 100%; width: 0; background: var(--amber);
-  border-radius: 2px; transition: width .25s ease }
+#fbe-progress .track {
+  flex: 1; height: 5px; border-radius: 99px;
+  background: rgba(16, 28, 34, .11); overflow: hidden;
+}
+#fbe-progress-fill {
+  height: 100%; width: 0; border-radius: 99px;
+  background: var(--amber);
+  transition: width .25s ease;
+}
+#fbe-progress.is-running #fbe-progress-fill {
+  background: linear-gradient(90deg, var(--amber) 0%, #F3BC65 50%, var(--amber) 100%);
+  background-size: 200% 100%;
+  animation: fbe-shimmer 1.6s linear infinite;
+}
+@keyframes fbe-shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
 #fbe-progress-text { white-space: nowrap; font-variant-numeric: tabular-nums }
 
-/* 复制是日志自己的次要操作，不跟导出主按钮抢层级：平时浮在右上角且完全隐身、
-   不占布局；悬停日志区或键盘聚焦时才浮现。日志里出现失败/跳过行（JS 给 wrap
-   加上 fbe-log-tools-on）后常驻 —— 反馈失败链接正是它唯一该被看到的场景。 */
 #fbe-log-wrap {
-  position: relative;
-  border-top: 1px solid var(--line); background: rgba(16, 28, 34, .035);
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); overflow: hidden;
 }
-.fbe-log-tools { position: absolute; top: 4px; right: 8px; z-index: 1 }
+.fbe-log-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 7px 4px 10px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(16, 28, 34, .035);
+}
+#fbe-log-wrap.fbe-log-tools-on .fbe-log-head { background: rgba(158, 42, 31, .06) }
+.fbe-log-title { font: 600 11px/1.2 var(--sans); color: var(--dim) }
 .fbe-log-copy {
-  padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px;
-  background: #FBF9F5; color: var(--dim); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--card-pure); color: var(--dim); cursor: pointer;
   font: 11px/1.2 var(--sans);
-  opacity: 0; transition: opacity .15s ease;
+  opacity: .75; transition: opacity .15s ease, color .15s ease, border-color .15s ease;
 }
 #fbe-log-wrap:hover .fbe-log-copy,
 #fbe-log-wrap.fbe-log-tools-on .fbe-log-copy,
 .fbe-log-copy:focus-visible { opacity: 1 }
-.fbe-log-copy:hover { background: #fff; border-color: rgba(16, 28, 34, .22); color: var(--text) }
+.fbe-log-copy:hover { border-color: var(--line-strong); color: var(--text) }
 .fbe-log-copy:active { transform: translateY(1px) }
 .fbe-log-copy:disabled { opacity: .55; cursor: default }
 
-/* 一次导出要盯十分钟，日志值得被当成正经排版对待，而不是个 <pre> 垃圾桶 */
 #fbe-log {
-  margin: 0; padding: 3px 14px 11px; min-height: 44px; max-height: 132px; overflow: auto;
-  font: 11.5px/1.85 var(--mono); color: var(--text);
+  margin: 0; padding: 7px 10px; min-height: 40px; max-height: 112px;
+  overflow-y: auto; overflow-x: hidden;
+  font: 11.5px/1.75 var(--mono); color: var(--text);
   white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere;
 }
-/* 失败行值得一眼扫到：✗ 行上深锈红（6.4:1，与琥珀同暖调），− 跳过行保持灰 —— 
-   只有「坏了」才是需要颜色说话的状态。 */
-#fbe-log .fbe-fail { color: #9E2A1F }
-/* 按钮浮在右上角：悬停或失败常驻时给第一行让出顶部，别让按钮压在文字上 */
-#fbe-log-wrap:hover #fbe-log,
-#fbe-log-wrap.fbe-log-tools-on #fbe-log { padding-top: 22px }
+#fbe-log .fbe-fail { color: var(--danger) }
+#fbe-log .fbe-skip { color: var(--dim) }
 
-/* 质量底线：可见的键盘焦点、尊重减少动效 */
-#fbe-panel :is(button, select, input, summary):focus-visible {
-  outline: 2px solid var(--amber-deep); outline-offset: 1px; border-radius: 4px;
+/* ── 细滚动条 ── */
+#fbe-body, #fbe-tree, #fbe-log {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 28, 34, .22) transparent;
+}
+#fbe-body::-webkit-scrollbar,
+#fbe-tree::-webkit-scrollbar,
+#fbe-log::-webkit-scrollbar { width: 6px; height: 6px }
+#fbe-body::-webkit-scrollbar-thumb,
+#fbe-tree::-webkit-scrollbar-thumb,
+#fbe-log::-webkit-scrollbar-thumb {
+  background: rgba(16, 28, 34, .20); border-radius: 99px;
+}
+#fbe-body::-webkit-scrollbar-thumb:hover,
+#fbe-tree::-webkit-scrollbar-thumb:hover,
+#fbe-log::-webkit-scrollbar-thumb:hover { background: rgba(16, 28, 34, .34) }
+
+/* ── 无障碍底线 ── */
+#fbe-fab:focus-visible,
+#fbe-panel :is(button, select, input, summary, a):focus-visible {
+  outline: 2px solid var(--amber-deep); outline-offset: 1px;
 }
 @media (prefers-reduced-motion: reduce) {
-  #fbe-progress-fill { transition: none }
-  #fbe-empty.busy { animation: none }
+  #fbe-fab, #fbe-panel *, #fbe-progress-fill, .fbe-fold svg { transition: none }
+  #fbe-empty.busy, #fbe-empty[data-state="busy"]::before,
+  #fbe-progress.is-running #fbe-progress-fill { animation: none }
 }
-/* 高对比度模式里不要淡化：那个模式存在的意义就是把对比度拉满，
-   渐隐会削掉末行对比度，正好踩在它要解决的问题上。滚动条和硬边在
-   那个模式下本来就够显眼，不需要再补一层「下面还有」的暗示。 */
 @media (forced-colors: active) {
   #fbe-tree { -webkit-mask-image: none; mask-image: none }
 }
