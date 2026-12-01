@@ -97,4 +97,6 @@
 node --test test.mjs          # 逻辑与两份语言文件
 ```
 
-打 `v<manifest 里的版本>` 的 tag，GitHub Actions 会跑测试、校验 tag 与 manifest 版本一致、打包出可直接上传的 zip。**商店上传的就是那个 zip。**
+将 `extension/manifest.json` 中的 `version` 更新为新的三段式版本号并合入 `main`。GitHub Actions 会运行单元测试和 Chrome UI 测试，通过后自动生成版本标签和发布说明，并将扩展 ZIP 附到 GitHub Release。日常提交和 PR 只跑测试，已有的 `v<版本>` 标签也可以触发相同的发布流程。
+
+Chrome 网上应用店使用 GitHub Release 的同一个 ZIP 提审。GitHub Actions 自动发布到 GitHub Releases。
