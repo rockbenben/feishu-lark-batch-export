@@ -1,4 +1,4 @@
-# Feishu / Lark Batch Export
+# <img src="extension/icons/icon-48.png" width="36" height="36" align="absmiddle" alt=""> Feishu / Lark Batch Export
 
 > Feishu's built-in export handles one document at a time. This Chrome extension lets you check off a batch in the tree and get a single zip.
 
@@ -147,24 +147,15 @@ This folder is the release package: CI zips it as-is with nothing excluded. Desi
 
 UI strings use Chrome's native `chrome.i18n`, so the extension name, description, and store listing are localised together. Adding a language is one more folder under `_locales/`; missing keys or mismatched placeholders fail the tests.
 
-### Visual
+### Visual assets
 
-The icon and social card are rendered from HTML sources; a design change means editing the source and re-running one command:
+Run this command from the repository root with Node.js 22+ and Chrome. It regenerates all four extension icons, both README screenshots, the [social card](assets/social-card.png) and six [store screenshots](docs/store-listing.md). The screenshots use the extension with local sample data.
 
 ```bash
-for n in 16 32 48 128; do
-  node ~/.claude/skills/html-shot/render.mjs assets/icon.source.html \
-    extension/icons/icon-$n.png --width $n --height $n --transparent
-done
-node ~/.claude/skills/html-shot/render.mjs assets/social-card.html assets/social-card.png --palette
+node test/ui/check-ui.mjs --render-assets
 ```
 
-| Aspect | Value |
-| --- | --- |
-| Palette | `#101C22` ink · `#1E3440` slate · `#E8A33D` amber · `#106E65` teal · `#F4F7F9` light grey |
-| Type | Noto Serif SC for display · Noto Sans SC for body · Sarasa Fixed SC (CJK monospace) for the tree |
-
-Indented checkboxes in the icon represent the document tree. Teal marks selections and primary actions. Amber flags failed exports on the floating button.
+The icon pairs a document tree with a mint download arrow on an ink background. Keep the small version in `assets/icon.source.html` and the inline `BRAND_SVG` in `extension/content.js` in sync. The floating button and panel header use this simplified version. Edit `assets/social-card.html` for the social and store layouts.
 
 ## About the 365 Open Source Plan
 

@@ -1,4 +1,4 @@
-# 飞书 / Lark 文档批量导出
+# <img src="extension/icons/icon-48.png" width="36" height="36" align="absmiddle" alt=""> 飞书 / Lark 文档批量导出
 
 > 飞书自带的导出只能一篇一篇点。这个 Chrome 扩展让你在目录树里勾一批，拿到一个 zip。
 
@@ -147,24 +147,15 @@ extension/
 
 界面文案走 Chrome 原生的 `chrome.i18n`，扩展名、描述和商店页一起本地化。加一门语言就是在 `_locales/` 下多一个目录，漏 key 或占位符不对测试会报。
 
-### 视觉
+### 视觉素材
 
-图标和社交预览图由 HTML 源文件渲染，改设计只需改源文件再跑一遍命令：
+使用 Node.js 22+ 和 Chrome，在仓库根目录运行以下命令，即可生成四种尺寸的扩展图标、中英文面板截图、[社交分享图](assets/social-card.png)和六张[商店截图](docs/store-listing.md)。截图使用本地示例数据和扩展当前的界面。
 
 ```bash
-for n in 16 32 48 128; do
-  node ~/.claude/skills/html-shot/render.mjs assets/icon.source.html \
-    extension/icons/icon-$n.png --width $n --height $n --transparent
-done
-node ~/.claude/skills/html-shot/render.mjs assets/social-card.html assets/social-card.png --palette
+node test/ui/check-ui.mjs --render-assets
 ```
 
-| 项 | 取值 |
-| --- | --- |
-| 色板 | `#101C22` 墨 · `#1E3440` 石板 · `#E8A33D` 琥珀 · `#106E65` 青绿 · `#F4F7F9` 浅灰 |
-| 字体 | 标题 Noto Serif SC · 正文 Noto Sans SC · 文件树 Sarasa Fixed SC（CJK 等宽）|
-
-图标用缩进的勾选行表示目录树。面板用青绿色标出勾选和主操作，悬浮按钮用琥珀色提示导出失败。
+图标采用墨色底、白色目录树和薄荷绿下载箭头。修改 `assets/icon.source.html` 的小尺寸图形时，同步更新 `extension/content.js` 中的 `BRAND_SVG`，供悬浮按钮和面板标题使用。分享图和商店图共用 `assets/social-card.html` 模板。
 
 ## 关于 365 开源计划
 

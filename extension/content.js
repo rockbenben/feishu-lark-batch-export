@@ -708,17 +708,11 @@
   const API = '/space/api';
 
   // 图标均内联 SVG：无需额外资源请求，可随 CSS currentColor / 状态着色。
-  const BRAND_SVG = '<svg class="fbe-brand-ico" viewBox="0 0 100 100" width="15" height="15" aria-hidden="true">'
-    + '<g fill="currentColor" opacity=".45">'
-    + '<rect x="40" y="20" width="46" height="10" rx="5"/>'
-    + '<rect x="58" y="45" width="28" height="10" rx="5"/>'
-    + '<rect x="58" y="70" width="28" height="10" rx="5"/>'
-    + '</g>'
-    + '<rect x="16" y="16" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="7"/>'
-    + '<g fill="#E8A33D">'
-    + '<rect x="34" y="41" width="18" height="18" rx="4.5"/>'
-    + '<rect x="34" y="66" width="18" height="18" rx="4.5"/>'
-    + '</g></svg>';
+  const BRAND_SVG = '<svg class="fbe-brand-ico" viewBox="0 0 64 64" width="15" height="15" aria-hidden="true">'
+    + '<path d="M12 18v30h15M12 30h15" stroke="#f6fafc" stroke-width="5" fill="none"/>'
+    + '<path fill="#f6fafc" d="M5 5h15v15H5zm17 19h13v12H22zm0 18h13v13H22z"/>'
+    + '<path d="M51 11v40M42 41l9 10 9-10" fill="none" stroke="#59e3c4" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>'
+    + '</svg>';
 
   const ICO_REFRESH = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.65"/><path d="M13.5 2.5v2.7h-2.7"/></svg>';
   const ICO_SEARCH = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>';

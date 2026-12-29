@@ -183,6 +183,17 @@ async function openFixture(query, page = '/wiki/TESTTOKEN') {
   throw new Error('夹具就绪超时');
 }
 
+if (process.argv.includes('--render-assets')) {
+  try {
+    const { renderAssets } = await import('../../assets/render.mjs');
+    await renderAssets({ S, openFixture, evalJS });
+  } finally {
+    ws.close();
+    cleanup();
+  }
+  process.exit(0);
+}
+
 const CB = '#fbe-tree input[type=checkbox]';
 const treeState = () => evalJS(`(() => {
   const bs=[...document.querySelectorAll('${CB}')];
