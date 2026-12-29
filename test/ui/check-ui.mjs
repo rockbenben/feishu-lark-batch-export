@@ -333,6 +333,21 @@ try {
   const filtLabel = await evalJS(`document.getElementById('fbe-all-label').textContent`);
   check('筛选时「全选」标签写明只作用于筛选结果',
     filtLabel === ZH.selectAllFiltered.message, `"${filtLabel}"`);
+  check('搜索提示已选但不在结果中的文档数', await evalJS(`(() => {
+    const notice = document.getElementById('fbe-hidden-count');
+    return notice.checkVisibility() && notice.innerText.includes('5');
+  })()`));
+  await evalJS(`document.getElementById('fbe-count').focus()`);
+  await pressKey('Enter', 13);
+  check('按回车复核全部已选，包含搜索范围外的项目', await evalJS(`(() => {
+    const lines = [...document.querySelectorAll('#fbe-tree > div')];
+    return lines.every(row => row.checkVisibility() === row.querySelector('input').checked)
+      && !document.getElementById('fbe-hidden-count').checkVisibility();
+  })()`));
+  await pressKey('Enter', 13);
+  check('退出复核恢复原搜索和结果', (await treeState()).visible === sFilt.visible
+    && await evalJS(`document.getElementById('fbe-q').value === '登录'
+      && document.getElementById('fbe-hidden-count').checkVisibility()`));
   await evalJS(`(() => { const q=document.getElementById('fbe-q'); q.value='zzz不存在的标题'; q.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
   const sNone = await evalJS(`(() => ({
     emptyShown: !document.getElementById('fbe-empty').hidden,
@@ -440,6 +455,12 @@ try {
   check('运行中：开始按钮让位给停止', runState.startHidden && runState.stopVisible,
     `start.hidden=${runState.startHidden} stop.visible=${runState.stopVisible}`);
   check('运行中：重新列出被禁用', runState.scanDisabled, `scan.disabled=${runState.scanDisabled}`);
+  const taskLocked = () => evalJS(`['src','url-file','url-choose','settings-btn','meta-summary',
+    'img','dirs','since','all','fmt'].every(id => document.getElementById('fbe-'+id).disabled)
+    && [...document.querySelectorAll('.fbe-seg-btn')].every(b => b.disabled)
+    && !document.querySelector('#fbe-tree input:enabled')
+    && !document.getElementById('fbe-q').disabled && !document.getElementById('fbe-stop').disabled`);
+  check('导出中锁住来源、格式、勾选及设置，保留搜索和停止', await taskLocked());
   check('运行中：进度有读数', /\d+\s*\/\s*\d+/.test(runState.progress), `"${runState.progress}"`);
 
   // 收掉这次运行，给后面的重扫测试一个干净起点
@@ -450,6 +471,8 @@ try {
   }
 
   // 在知识库页列出「我的云空间」，收起再打开：下拉必须仍指向云空间。
+  check('停止后解锁配置', await evalJS(`!document.getElementById('fbe-src').disabled
+    && !document.querySelector('.fbe-seg-btn').disabled && !document.getElementById('fbe-settings-btn').disabled`));
   // 只按 URL 猜来源会写回「当前知识库」，和树里的内容对不上。
   await evalJS(`(() => {
     const s=document.getElementById('fbe-src'); s.value='drive';
@@ -518,6 +541,12 @@ try {
   check('SPA 导航到非自动列页面时来源仍跟随可见树',
     spaSource.src === 'wiki' && spaSource.first === '产品与设计' && spaSource.rows === 11,
     `src=${spaSource.src} first="${spaSource.first}" rows=${spaSource.rows}`);
+  check('离开原知识库后不展示旧列表，返回后可继续选择', await evalJS(`(() => {
+    const tree = document.getElementById('fbe-tree');
+    if (tree.checkVisibility() || !document.getElementById('fbe-source-notice').checkVisibility()) return false;
+    history.pushState({}, '', '/wiki/TESTTOKEN');
+    return tree.checkVisibility() && !!tree.querySelector('input:enabled');
+  })()`));
 
   // URL 列表没有修改时间：按时间勾选必须禁用并说明，而不是白点一次清空选择
   await openFixture('st=listed&notime=1&lang=zh_CN');
@@ -565,6 +594,20 @@ try {
   })`);
   check('失败收尾后重试和进度都可见', !failedRun.retryHidden && !failedRun.progressHidden,
     `retry.hidden=${failedRun.retryHidden} progress.hidden=${failedRun.progressHidden}`);
+  await evalJS('window.__panelToggle()');
+  check('收起后悬浮入口显示失败数', await evalJS(`
+    document.getElementById('fbe-fab').innerText.includes('6')`));
+  await evalJS('window.__panelToggle()');
+  check('更换来源阻止旧列表导出及失败重试，切回后恢复', await evalJS(`(() => {
+    const src = document.getElementById('fbe-src');
+    const start = document.getElementById('fbe-start');
+    const retry = document.getElementById('fbe-retry');
+    src.value = 'drive'; src.dispatchEvent(new Event('change'));
+    const blocked = start.disabled && retry.disabled && !document.getElementById('fbe-tree').checkVisibility()
+      && document.getElementById('fbe-source-notice').checkVisibility();
+    src.value = 'wiki'; src.dispatchEvent(new Event('change'));
+    return blocked && !start.disabled && !retry.disabled && document.getElementById('fbe-tree').checkVisibility();
+  })()`));
   await evalJS(`(() => { const l=document.getElementById('fbe-lang'); l.value='en'; l.dispatchEvent(new Event('change',{bubbles:true})); return true })()`);
   await new Promise((r) => setTimeout(r, 800));
   const failedAfterLang = await evalJS(`({
@@ -664,6 +707,13 @@ try {
     `stop.hidden=${runAfterLang.stopHidden} start.hidden=${runAfterLang.startHidden} progress.hidden=${runAfterLang.progressHidden} "${runAfterLang.progressText}" scan.disabled=${runAfterLang.scanDisabled}`);
   check('换语言后面板重建仍把焦点留在语言选择器上',
     runAfterLang.focus === 'fbe-lang', `focus=${runAfterLang.focus}`);
+  check('切换语言后保留导出锁', await taskLocked());
+  await evalJS(`document.getElementById('fbe-panel').focus()`);
+  await pressKey('Escape', 27);
+  check('导出中 Esc 收起后悬浮入口显示进度', await evalJS(`
+    document.activeElement.id === 'fbe-fab' && document.activeElement.innerText.includes('%')`));
+  await pressKey('Enter', 13);
+  check('回车重开可继续停止任务', await evalJS(`document.getElementById('fbe-stop').checkVisibility()`));
   await evalJS(`document.getElementById('fbe-stop').click()`);
   for (let i = 0; i < 100; i++) {
     if (await evalJS(`document.getElementById('fbe-stop').hidden`)) break;
@@ -939,6 +989,9 @@ try {
   })()`);
   check('单篇 Word 的预览等于实际下载文件名', singlePreview === '登录页改版方案 v2-wikD1.docx'
     && singlePreview === downloadName, `${singlePreview} / ${downloadName}`);
+  await evalJS('window.__panelToggle()');
+  check('成功下载后悬浮入口提示完成', await evalJS(`
+    document.getElementById('fbe-fab').innerText.includes(${JSON.stringify(ZH.fabDone.message)})`));
 
   await openFixture('st=urls&lang=zh_CN', '/drive/home');
   const pickedFile = path.join(profile, 'A.txt');
@@ -974,6 +1027,10 @@ try {
   const initialFab = await fabPosition();
   check('悬浮按钮默认位于飞书右下角控件上方', initialFab.right === 20 && initialFab.bottom === 180 && initialFab.aboveHost, JSON.stringify(initialFab));
   const { x, y } = initialFab;
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await S('Input.dispatchMouseEvent', { type, x, y, button: 'right', clickCount: 1 });
+  }
+  check('右键不会打开面板', await evalJS(`document.getElementById('fbe-panel').hidden`));
   await S('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   await S('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
   await S('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x - 6, y: y - 5, button: 'left', buttons: 1 });
@@ -988,6 +1045,11 @@ try {
     near(draggedFab.left, initialFab.left - 120) && near(draggedFab.bottom, initialFab.bottom + 70)
       && near(restoredFab.left, draggedFab.left) && near(restoredFab.bottom, draggedFab.bottom),
     JSON.stringify({ draggedFab, restoredFab }));
+  await evalJS(`document.getElementById('fbe-fab').focus()`);
+  await pressKey('ArrowLeft', 37);
+  check('方向键可左移悬浮入口', (await fabPosition()).right > restoredFab.right);
+  await pressKey(' ', 32);
+  check('空格键打开面板', await evalJS(`document.getElementById('fbe-panel').checkVisibility()`));
 } catch (e) {
   check('检查过程未抛异常', false, e.message);
 }

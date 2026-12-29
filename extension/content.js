@@ -1067,6 +1067,7 @@
   let selectedUrlFile = null;
   let copyFeedbackTimer = null;
   let collapsedRows = new Set();
+  let selectedOnly = false;
   let settingsOpenerId = 'fbe-settings-btn';
   // 上次成功列出的是哪个页面。打开面板时落在目标明确的页面（知识库文档页/文件夹页）
   // 就自动列一次，同一页面不重复列；「我的云空间」意图不明确，不自动跑。
@@ -1074,6 +1075,7 @@
   // 列表是由哪个来源列出来的。当前页可能同时支持多个来源（在知识库页选「我的云空间」），
   // 重开面板时不能只按 URL 猜来源 —— 否则下拉写着「当前知识库」，树里却是云空间的内容。
   let listedSource = null;
+  let listedUrlFile = null;
   // 上一次成功列出是 0 项。空态文案和来源在重开/换语言后都要继续成立，
   // 不能被 emptyInviteText 当成「还没列过」重新邀请一次。
   let listedEmpty = false;
@@ -1164,6 +1166,7 @@
     if (total <= 0) { bar.hidden = true; return; }
     bar.hidden = false;
     lastProgress = { done, total };
+    if (running) setFabState('running');
     const left = etaSeconds(done, elapsedMs, total);
     const eta = left === null ? ''
       : (left < 60 ? t('etaSec', left) : t('etaMin', Math.round(left / 60)));
@@ -1297,48 +1300,91 @@
     if (isOpen) updatePreview();
   }
 
+  function sourceChanged() {
+    if (!rows.length || running || scanning) return false;
+    const src = $('fbe-src').value;
+    if (src !== listedSource) return true;
+    if (src === 'urls') return selectedUrlFile !== listedUrlFile;
+    return src !== 'drive' && listedFor !== location.pathname;
+  }
+
+  function syncTally() {
+    const boxes = checkboxes();
+    const treeLines = $('fbe-tree').children;
+    let n = 0, live = 0, hidden = 0, visible = 0;
+    for (let i = 0; i < boxes.length; i++) {
+      const box = boxes[i];
+      if (box.disabled) continue;
+      live++;
+      if (box.checked) n++;
+      if (!treeLines[i].hidden) visible++;
+      else if (box.checked) hidden++;
+    }
+    const count = $('fbe-count');
+    count.textContent = rows.length && !scanning ? t('selectedCount', n, live) : '';
+    count.dataset.action = selectedOnly ? t('backToList') : t('selectedOnly');
+    count.setAttribute('aria-label', count.textContent + ' ' + count.dataset.action);
+    count.setAttribute('aria-pressed', String(selectedOnly));
+    count.disabled = scanning || (!selectedOnly && n === 0);
+    const notice = $('fbe-hidden-count');
+    notice.hidden = hidden === 0;
+    notice.textContent = hidden ? t('hiddenSelected', hidden) : '';
+    // 全选只操作筛选结果，导出仍包含所有已选项。
+    const shown = n - hidden;
+    const all = $('fbe-all');
+    all.disabled = running || scanning || visible === 0;
+    all.checked = visible > 0 && shown === visible;
+    all.indeterminate = shown > 0 && shown < visible;
+    return n;
+  }
+
+  function syncTaskLock() {
+    // fieldset 禁用整组控件，仍保留每一行原本的可导出状态。
+    $('fbe-selection').disabled = running;
+    for (const id of SETTING_IDS) {
+      if (id !== 'fbe-lang') $(id).disabled = running;
+    }
+    $('fbe-panel').querySelectorAll('.fbe-seg-btn, #fbe-settings-btn, #fbe-meta-summary')
+      .forEach((button) => { button.disabled = running; });
+    $('fbe-more').inert = running;
+  }
+
   function refreshCount() {
     const boxes = checkboxes();
-    const n = boxes.filter((c) => c.checked).length;
     const treeLines = $('fbe-tree').children;
     for (let i = 0; i < boxes.length; i++) {
-      if (treeLines[i]) treeLines[i].classList.toggle('is-checked', boxes[i].checked);
+      treeLines[i].classList.toggle('is-checked', boxes[i].checked);
     }
-    // 半选这套词汇树行都有，发起全选的框也该有：部分选中时亮横杠，
-    // 点它走浏览器原生语义（先清后勾），而不是「再勾更多」。
-    const live = boxes.filter((c) => !c.disabled).length;
-    $('fbe-count').textContent = rows.length && !scanning ? t('selectedCount', n, live) : '';
-    // checked 与 indeterminate 都要跟真实勾选同步。只维护 indeterminate 时，
-    // 程序化清空勾选（按时间勾选 0 命中）会把「全选」留在已勾状态；
-    // 反过来逐条勾满后它又停在未勾状态 —— 两种都在跟计数行打架。
-    $('fbe-all').checked = live > 0 && n === live;
-    $('fbe-all').indeterminate = n > 0 && n < live;
+    if (selectedOnly && boxes.length) applyFilter();
+    const n = syncTally();
     // 列出过程中旧列表还在 DOM 里（只是藏起来了），此时导出、换来源都会作用在旧树上。
     // 把会改变「正在列什么/导什么」的控件一起锁住，扫描结束再由这里统一放开。
     const startBtn = $('fbe-start');
-    startBtn.disabled = running || scanning || n === 0;
+    const stale = sourceChanged();
+    $('fbe-panel').classList.toggle('fbe-stale', stale);
+    $('fbe-source-notice').hidden = !stale;
+    startBtn.disabled = running || scanning || stale || n === 0;
+    $('fbe-retry').disabled = running || scanning || stale;
     startBtn.textContent = n > 0 ? t('btnStartCount', n) : t('btnStart');
     const scanBtn = $('fbe-scan');
     scanBtn.disabled = running || scanning;
     const scanLabel = $('fbe-scan-label');
-    if (scanLabel) scanLabel.textContent = rows.length ? t('relistDocs') : t('listDocs');
-    $('fbe-src').disabled = scanning;
-    $('fbe-url-choose').disabled = scanning;
-    $('fbe-url-file').disabled = scanning;
+    if (scanLabel) scanLabel.textContent = rows.length && !stale ? t('relistDocs') : t('listDocs');
+    $('fbe-src').disabled = running || scanning;
+    $('fbe-url-choose').disabled = running || scanning;
+    $('fbe-url-file').disabled = running || scanning;
     // 没列表可筛、或正在列列表时，输入筛选只会得到「没有标题匹配」，
     // 看起来像已经列完但没有结果。跟着列表一起启用/禁用。
     $('fbe-q').disabled = scanning || rows.length === 0;
     if ($('fbe-q-clear')) $('fbe-q-clear').disabled = scanning || rows.length === 0;
     // 主按钮跟着当前这一步走：还没列出东西时，该点的是「列出文档」；
     // 列出来了，重心才移到「开始导出」。任何时刻只有一个显眼的下一步。
-    scanBtn.classList.toggle('fbe-btn--go', rows.length === 0 && !running && !scanning);
-    scanBtn.classList.toggle('fbe-btn--subtle', rows.length > 0);
-    // 还没列出东西之前，那几个只对列表生效的控件不该看起来能用
-    $('fbe-all').disabled = rows.length === 0 || scanning;
+    scanBtn.classList.toggle('fbe-btn--go', (!rows.length || stale) && !running && !scanning);
+    scanBtn.classList.toggle('fbe-btn--subtle', rows.length > 0 && !stale);
     // URL 列表没有修改时间（editTime=0），按时间勾选只会清空已有选择、勾中 0 篇。
     // 与其让用户白点一次再猜为什么全没了，不如直接禁用并说明。
     const hasEditTime = rows.some((row) => editTime(row.node) > 0);
-    $('fbe-since').disabled = rows.length === 0 || scanning || !hasEditTime;
+    $('fbe-since').disabled = rows.length === 0 || scanning || running || !hasEditTime;
     $('fbe-since').title = rows.length && !hasEditTime ? t('recentNoTime') : t('recentTip');
     if ($('fbe-more') && $('fbe-more').open) updatePreview();
   }
@@ -1402,11 +1448,17 @@
   function applyFilter() {
     const q = $('fbe-q').value.trim().toLowerCase();
     if ($('fbe-q-clear')) $('fbe-q-clear').hidden = !q;
-    $('fbe-tree').classList.toggle('fbe-filtering', !!q);
+    $('fbe-tree').classList.toggle('fbe-filtering', selectedOnly || !!q);
     // 「全选」在有筛选时只作用于可见行。标签必须说清楚，否则用户清掉筛选后
     // 才发现只勾了刚才看到的那几条 —— 备份少文件比多文件更难发现。
-    $('fbe-all-label').textContent = q ? t('selectAllFiltered') : t('selectAll');
+    $('fbe-all-label').textContent = selectedOnly ? t('clearSelected') : q ? t('selectAllFiltered') : t('selectAll');
     const lines = Array.from($('fbe-tree').children);
+    if (selectedOnly) {
+      const boxes = checkboxes();
+      lines.forEach((line, i) => { line.hidden = !boxes[i].checked; });
+      showEmpty(boxes.some((box) => box.checked) ? '' : t('emptySelected'), false, 'empty');
+      return;
+    }
     if (!q) {
       lines.forEach((l) => { l.hidden = false; });
       applyCollapse();
@@ -1498,6 +1550,7 @@
       const label = document.createElement('label');
       label.className = 'fbe-name';
       label.textContent = row.node.title || t('untitled');
+      cb.setAttribute('aria-label', label.textContent);
       // 截断的长标题要有全名可看；dead/group 行整行已挂提示，不抢它
       if (exportable && !folderLike) label.title = row.node.title || t('untitled');
       const tag = document.createElement('em');
@@ -1506,19 +1559,29 @@
       // 默认连带子孙（「导出整个目录」是最常见的操作）；按住 Alt 只作用于这一条，
       // 于是「只要目录本身这篇」和「取消目录但保留已勾的子项」都是单次操作。
       const toggle = (cascade) => {
-        if (cascade) {
+        if (cascade && !selectedOnly) {
           const boxes = checkboxes();
+          const lines = $('fbe-tree').children;
           // 禁用的（导不出的类型）不能被级联带上 —— 程序化赋值绕得过 disabled
           for (let j = i + 1, end = rowEnd(i); j < end; j++) {
-            if (!boxes[j].disabled) boxes[j].checked = cb.checked;
+            if (!boxes[j].disabled && !lines[j].hidden) boxes[j].checked = cb.checked;
           }
         }
         refreshMarks();
         refreshCount();
       };
-      cb.onclick = (e) => toggle(!e.altKey);
+      cb.onclick = (e) => {
+        toggle(!e.altKey);
+        // 键盘取消勾选后，本行会消失。把焦点留在待复核的文档内。
+        if (selectedOnly && !cb.checked && e.detail === 0) {
+          const boxes = checkboxes();
+          const next = boxes.find((box, index) => index > i && box.checked);
+          (next || boxes.findLast((box) => box.checked) || $('fbe-count')).focus();
+        }
+      };
       // 程序化赋值绕得过 disabled —— 不挡住 label 点击，「导不出不给勾」就只是画给人看的
       label.onclick = (e) => {
+        if (running) return;
         // 目录自己的框不能勾，但名字可以当「全选这个目录」的入口：
         // 任何一篇后代没勾就补齐，全勾了再点就清空。目录本身始终不进入导出集合。
         if (folderLike) {
@@ -1683,10 +1746,11 @@
   }
 
   async function scan() {
-    if (scanning) return; // 收起面板再打开不该把同一棵树再扫一遍
+    if (scanning || running) return;
     scanning = true;
     listedEmpty = false;
     collapsedRows = new Set();
+    selectedOnly = false;
     // 旧树的勾选马上就会被新列表替换；先清掉，扫描期间的「全选」才不会停在
     // 上一轮的已勾状态（计数这时已经为空，看起来像新列表全被选中了）。
     checkboxes().forEach((c) => { c.checked = false; c.indeterminate = false; });
@@ -1701,6 +1765,7 @@
     $('fbe-retry').hidden = true;
     failed = [];
     lastProgress = { done: 0, total: 0 };
+    setFabState('idle');
     $('fbe-log').textContent = '';
     $('fbe-log-details').open = false;
     $('fbe-log-latest').textContent = '';
@@ -1736,6 +1801,7 @@
         $('fbe-log-details').open = true;
         log(t('srcAutoSwitched', name));
       }
+      const scanPath = location.pathname;
       let items;
       if (src === 'urls') {
         if (!selectedUrlFile) throw new Error(t('errNoUrlFile'));
@@ -1747,7 +1813,8 @@
         items = await scanner(onFolder, onSkip);
       }
       rows = flatten(items);
-      listedFor = src === 'urls' ? 'urls' : location.pathname;
+      listedFor = src === 'urls' ? 'urls' : scanPath;
+      listedUrlFile = src === 'urls' ? selectedUrlFile : null;
       listedSource = src;
       listedEmpty = rows.length === 0;
       renderTree();
@@ -1779,6 +1846,7 @@
 
   function finishRun(items, startedAt) {
     running = false;
+    syncTaskLock();
     $('fbe-progress').classList.remove('is-running');
     if (stopped) {
       // 停止 ≠ 完成：进度停在最后一次真实读数。
@@ -1797,6 +1865,7 @@
 
   async function run(items, startedAt = Date.now()) {
     running = true;
+    syncTaskLock();
     stopped = false;
     failed = [];
     if ($('fbe-more')) $('fbe-more').open = false;
@@ -1923,16 +1992,25 @@
       log(t('doneNothing'));
     }
     if (failed.length) log(t('summaryFailed', failed.length));
+    return files.length;
   }
 
   async function runSafely(items) {
+    if (running || scanning || !items.length) return;
+    if (sourceChanged()) {
+      refreshCount();
+      return;
+    }
     const startedAt = Date.now();
     try {
-      await withCleanup(
+      const fileCount = await withCleanup(
         () => run(items, startedAt),
         () => finishRun(items, startedAt),
       );
+      if (stopped) setFabState('stopped');
+      else setFabState(failed.length || !fileCount ? 'failed' : 'success');
     } catch (e) {
+      setFabState('failed');
       const detail = e && e.code === 'zip_limit' ? t('errZipLimit') : ((e && e.message) || String(e));
       log(t('batchFailed', detail));
     }
@@ -1941,12 +2019,38 @@
   // CSS 将默认按钮放在飞书右下角控件的上方。
   // 自定义位置沿用距右、下边缘的存储格式。
   const FAB_POS_KEY = 'fbe-fab-pos';
+  const FAB_COMPACT_KEY = 'fbe-fab-compact';
+  let fabState = 'idle';
+  let fabTimer;
+
+  function setFabState(state) {
+    fabState = state;
+    clearTimeout(fabTimer);
+    if (state === 'success') fabTimer = setTimeout(() => setFabState('idle'), 4000);
+    renderFab();
+  }
+
+  function renderFab() {
+    const fab = $('fbe-fab');
+    fab.dataset.state = fabState;
+    let label = t('fab');
+    if (fabState === 'running') {
+      const percent = Math.floor(100 * lastProgress.done / lastProgress.total);
+      fab.style.setProperty('--fbe-progress', percent + '%');
+      label = percent + '%';
+    } else if (fabState === 'failed') {
+      label = failed.length ? t('fabFailed', failed.length) : t('fabError');
+    } else if (fabState === 'success') label = t('fabDone');
+    else if (fabState === 'stopped') label = t('stoppedTag');
+    fab.querySelector('.fbe-fab-label').textContent = label;
+    fab.setAttribute('aria-label', fabState === 'idle' ? label : t('fab') + ' · ' + label);
+  }
 
   function placeFab(fab, right, bottom) {
     const { clientWidth, clientHeight } = document.documentElement;
-    const w = fab.offsetWidth || 92;
-    const h = fab.offsetHeight || 34;
-    fab.style.right = `${Math.max(4, Math.min(right, clientWidth - w - 4))}px`;
+    const w = fab.offsetWidth || 38;
+    const h = fab.offsetHeight || 38;
+    fab.style.setProperty('--fbe-right', `${Math.max(4, Math.min(right, clientWidth - w - 4))}px`);
     fab.style.bottom = `${Math.max(4, Math.min(bottom, clientHeight - h - 4))}px`;
   }
 
@@ -1956,34 +2060,49 @@
       bottom: document.documentElement.clientHeight - fab.offsetTop - fab.offsetHeight,
     });
     let drag = null;
+    function savePosition() {
+      const saved = readSettings();
+      saved[FAB_POS_KEY] = pos();
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved)); } catch {}
+    }
+
+    fab.addEventListener('keydown', (e) => {
+      if (drag || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const delta = { ArrowLeft: [12, 0], ArrowRight: [-12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { right, bottom } = pos();
+      placeFab(fab, right + delta[0], bottom + delta[1]);
+      savePosition();
+    });
 
     fab.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return; // 只响应主键（左键或主要触控接触点）
-      drag = { x: e.clientX, y: e.clientY, ...pos(), moved: false };
+      if (drag || e.button !== 0 || !e.isPrimary) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ...pos(), moved: false };
       try { fab.setPointerCapture(e.pointerId); } catch {}
     });
     fab.addEventListener('pointermove', (e) => {
-      if (!drag) return;
+      if (drag?.id !== e.pointerId) return;
       const dx = drag.x - e.clientX;
       const dy = drag.y - e.clientY;
       if (!drag.moved && Math.hypot(dx, dy) < 4) return; // 4px 以内还算点击，手抖不该变成拖拽
       drag.moved = true;
+      fab.classList.add('fbe-dragging');
       placeFab(fab, drag.right + dx, drag.bottom + dy);
     });
     const finishDrag = (e, isCancel) => {
-      try { fab.releasePointerCapture(e.pointerId); } catch {}
-      const moved = drag && drag.moved;
+      if (drag?.id !== e.pointerId) return;
+      const { moved, right, bottom } = drag;
       drag = null;
-      if (isCancel || !moved) {
-        if (!isCancel) onClick();
-        return;
-      }
-      const saved = readSettings();
-      saved[FAB_POS_KEY] = pos();
-      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved)); } catch (err) { /* 无痕模式等 */ }
+      fab.classList.remove('fbe-dragging');
+      if (isCancel && moved) placeFab(fab, right, bottom);
+      else if (!isCancel && moved) savePosition();
+      else if (!isCancel && e.button === 0) onClick();
     };
     fab.addEventListener('pointerup', (e) => finishDrag(e, false));
     fab.addEventListener('pointercancel', (e) => finishDrag(e, true));
+    fab.addEventListener('lostpointercapture', (e) => finishDrag(e, true));
     // 指针点击在 pointerup 里已经处理；键盘（Enter/Space）和辅助技术触发的是
     // detail=0 的 click，没有这条，Tab 到浮标后按回车什么也不会发生。
     fab.addEventListener('click', (e) => {
@@ -1994,8 +2113,8 @@
   // 窗口变小后，存下来的位置可能已经在屏幕外了（全局注册一次，避免面板重建反复泄漏）
   window.addEventListener('resize', () => {
     const fab = $('fbe-fab');
-    if (!fab?.style.right) return;
-    placeFab(fab, parseFloat(fab.style.right), parseFloat(fab.style.bottom));
+    const right = fab?.style.getPropertyValue('--fbe-right');
+    if (right) placeFab(fab, parseFloat(right), parseFloat(fab.style.bottom));
   });
 
   function updateSourceControls() {
@@ -2006,13 +2125,25 @@
     // 还没列出东西时，开场白跟着来源改：URL 模式的下一步是选文件。
     // 但列出过程中来源自动切换也会走到这里，不能把「正在列出…」擦掉换成开场白。
     if (!rows.length && !scanning) showEmpty(emptyInviteText(), false, listedEmpty ? 'empty' : 'invite');
+    if ($('fbe-tree').childElementCount && !scanning) refreshCount();
   }
+
+  window.navigation?.addEventListener('currententrychange', () => {
+    const panel = $('fbe-panel');
+    if (panel && !panel.hidden && rows.length && !scanning && !running) refreshCount();
+  });
 
   function openPanel() {
     const fab = $('fbe-fab');
     const panel = $('fbe-panel');
     if (!fab || !panel) return;
     fab.hidden = true;
+    if (!fab.classList.contains('fbe-compact')) {
+      fab.classList.add('fbe-compact');
+      const saved = readSettings();
+      saved[FAB_COMPACT_KEY] = true;
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved)); } catch {}
+    }
     panel.hidden = false;
     // 站内跳转不重载脚本，打开时重算一次，来源才真的「跟着页面走」。
     // 但如果当前页面上已经列出了一批文档，下拉必须改成那批文档的真实来源：
@@ -2027,7 +2158,9 @@
     const hasListed = (rows.length || listedEmpty) && listedSource
       && (listedFor === 'urls' || listedFor === location.pathname);
     let src;
-    if (hasListed) {
+    if (running || scanning) {
+      src = currentSrc;
+    } else if (hasListed) {
       src = listedSource;
     } else if (rows.length && listedSource && (currentSrc === 'urls' || !pageConcrete)) {
       // 列表来自别的页面，而当前页面不会（或因 URL 模式不会）自动重列：
@@ -2051,7 +2184,7 @@
     if (!fab || !panel) return;
     panel.hidden = true;
     fab.hidden = false;
-    fab.focus();
+    fab.focus({ preventScroll: true });
   }
 
   function togglePanel() {
@@ -2071,8 +2204,10 @@
   function buildPanel() {
     const fab = document.createElement('button');
     fab.id = 'fbe-fab';
-    fab.innerHTML = `${BRAND_SVG}<span>${t('fab')}</span>`;
+    fab.innerHTML = `${BRAND_SVG}<span class="fbe-fab-label"></span>`;
     fab.title = t('fabTip');
+    fab.setAttribute('aria-controls', 'fbe-panel');
+    fab.setAttribute('aria-description', fab.title);
 
     const panel = document.createElement('div');
     panel.id = 'fbe-panel';
@@ -2115,6 +2250,7 @@
               <span class="fbe-url-hint">${t('urlDropHint')}</span>
             </span>
           </div>
+          <p id="fbe-source-notice" role="status" hidden>${t('sourceChanged')}</p>
           <div class="fbe-tree-card">
             <div class="fbe-tree-head">
               <div class="fbe-search-wrap">
@@ -2130,10 +2266,11 @@
                   <option value="30">${t('recentDays', 30)}</option>
                   <option value="90">${t('recentDays', 90)}</option>
                 </select>
-                <span id="fbe-count"></span>
+                <button type="button" id="fbe-count" aria-pressed="false" aria-controls="fbe-tree"></button>
               </div>
+              <div id="fbe-hidden-count" role="status" hidden></div>
             </div>
-            <div id="fbe-tree"></div>
+            <fieldset id="fbe-selection"><div id="fbe-tree"></div></fieldset>
             <p id="fbe-empty" data-state="invite">${t('emptyInvite')}</p>
           </div>
         </div>
@@ -2213,6 +2350,7 @@
       </div>`;
 
     document.body.append(fab, panel);
+    renderFab();
 
     const more = $('fbe-more');
     function openSettings(event) {
@@ -2228,15 +2366,17 @@
     // 浮层的标准预期。只在焦点确实在面板里时才响应，免得抢了页面自己的 Esc。
     // 设置视图打开时 Esc 先退回文档列表，不直接关面板；输入框和下拉框保留自己的 Esc 语义。
     panel.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || (running && !more.open)) return;
+      if (e.key !== 'Escape') return;
       const tag = e.target && e.target.tagName;
       const formControl = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
-      if (formControl && !(more.open && e.target.type === 'checkbox')) return;
+      if (formControl && e.target.type !== 'checkbox') return;
       e.stopPropagation();
       if (more.open) closeSettings();
       else closePanel();
     });
-    const savedPos = readSettings()[FAB_POS_KEY];
+    const saved = readSettings();
+    fab.classList.toggle('fbe-compact', !!saved[FAB_COMPACT_KEY]);
+    const savedPos = saved[FAB_POS_KEY];
     if (Number.isFinite(savedPos?.right) && Number.isFinite(savedPos?.bottom)) {
       placeFab(fab, savedPos.right, savedPos.bottom);
     }
@@ -2244,16 +2384,27 @@
     $('fbe-close').onclick = closePanel;
 
     $('fbe-scan').onclick = scan;
-    $('fbe-q').oninput = applyFilter;
+    function updateFilter() {
+      applyFilter();
+      syncTally();
+    }
+    $('fbe-q').oninput = updateFilter;
+    $('fbe-count').onclick = () => {
+      selectedOnly = !selectedOnly;
+      updateFilter();
+      $('fbe-tree').scrollTop = 0;
+      if ($('fbe-count').disabled) $('fbe-q').focus();
+    };
     $('fbe-q-clear').onclick = () => {
       $('fbe-q').value = '';
-      applyFilter();
+      updateFilter();
       $('fbe-q').focus();
     };
     $('fbe-since').onchange = (e) => selectRecent(Number(e.target.value));
     // 来源跟着当前页面走（首次打开；之后每次 open 都会按当前 URL 重算）
     $('fbe-src').value = listedFor === 'urls' ? 'urls' : sourceForPath(location.pathname);
     loadSettings();
+    syncTaskLock();
     syncFormatUI();
     syncSettingsView();
     updateSourceControls();
@@ -2288,13 +2439,13 @@
     const urlRow = $('fbe-url-row');
     urlRow.addEventListener('dragover', (e) => {
       e.preventDefault();
-      if (!scanning) urlRow.classList.add('is-dragover');
+      if (!scanning && !running) urlRow.classList.add('is-dragover');
     });
     urlRow.addEventListener('dragleave', () => { urlRow.classList.remove('is-dragover'); });
     urlRow.addEventListener('drop', (e) => {
       e.preventDefault();
       urlRow.classList.remove('is-dragover');
-      if (scanning) return;
+      if (scanning || running) return;
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (file) {
         $('fbe-url-file').value = '';
@@ -2312,6 +2463,7 @@
       });
       refreshMarks();
       refreshCount();
+      if (selectedOnly) $('fbe-count').focus();
     };
     $('fbe-start').onclick = () => runSafely(checkboxes().flatMap((c, i) => (c.checked ? [rows[i]] : [])));
     $('fbe-stop').onclick = () => {

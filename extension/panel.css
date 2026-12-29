@@ -28,12 +28,15 @@
 
 /* ── 悬浮按钮：带上品牌三行缩进勾选图标 ── */
 #fbe-fab {
-  position: fixed; right: 20px; bottom: 180px; z-index: 2147483000;
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 14px; border: 0; border-radius: 10px;
+  --fbe-right: 20px;
+  position: fixed; right: var(--fbe-right); bottom: min(180px, 100vh - 42px); z-index: 2147483000;
+  /* 靠左停放时，展开的文字也要留在视口内。 */
+  translate: max(0px, 100% + var(--fbe-right) + 4px - 100vw) 0;
+  display: inline-flex; align-items: center; white-space: nowrap;
+  height: 38px; padding: 0 10px; border: 0; border-radius: 20px;
   background: var(--ink); color: var(--paper);
   font: 500 13px/1 var(--sans); letter-spacing: .01em;
-  cursor: grab; touch-action: none; user-select: none;
+  cursor: pointer; touch-action: none; user-select: none;
   box-shadow: 0 6px 20px rgba(16, 28, 34, .28), 0 0 0 1px rgba(242, 237, 228, .12);
   transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease;
 }
@@ -41,8 +44,29 @@
   background: var(--slate);
   box-shadow: 0 8px 24px rgba(16, 28, 34, .34), 0 0 0 1px rgba(242, 237, 228, .16);
 }
-#fbe-fab:active { cursor: grabbing; transform: scale(.98) }
-#fbe-fab .fbe-brand-ico { flex: none }
+#fbe-fab.fbe-dragging { cursor: grabbing; transform: scale(1.03) }
+#fbe-fab .fbe-brand-ico { flex: none; width: 18px; height: 18px }
+#fbe-fab .fbe-fab-label {
+  max-width: 12em; overflow: hidden; margin: 0 3px 0 7px;
+  font-variant-numeric: tabular-nums;
+  transition: max-width .18s ease, margin .18s ease, opacity .15s ease;
+}
+#fbe-fab.fbe-compact[data-state="idle"]:not(:hover, :focus-visible, .fbe-dragging) .fbe-fab-label {
+  max-width: 0; margin: 0; opacity: 0;
+}
+#fbe-fab:not([data-state="idle"]) .fbe-brand-ico { display: none }
+#fbe-fab:not([data-state="idle"])::before {
+  width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; font: 700 13px/1 var(--sans);
+}
+#fbe-fab[data-state="running"]::before {
+  content: "";
+  background: conic-gradient(#65e1ca var(--fbe-progress), #52626b 0);
+  mask: radial-gradient(circle, transparent 5px, black 6px);
+}
+#fbe-fab[data-state="success"]::before { content: "✓"; background: #65e1ca; color: var(--ink) }
+#fbe-fab[data-state="failed"]::before { content: "!"; background: var(--amber); color: var(--ink) }
+#fbe-fab[data-state="stopped"]::before { content: "■"; background: var(--paper); color: var(--ink) }
 
 /* ── 主面板外壳 ── */
 #fbe-panel {
@@ -123,6 +147,15 @@
 
 /* ── 顶部来源栏 ── */
 .fbe-source-bar { display: flex; align-items: center; gap: 8px; flex: none }
+#fbe-source-notice {
+  margin: 0; padding: 14px 16px; color: var(--text);
+  background: var(--card-pure); border: 1px solid var(--line); border-radius: 9px;
+}
+#fbe-panel.fbe-stale .fbe-tree-card,
+#fbe-panel.fbe-stale .fbe-dock { display: none }
+#fbe-panel .fbe-seg-btn:disabled,
+#fbe-meta-summary:disabled { cursor: default; opacity: .65 }
+#fbe-selection:disabled .fbe-name { cursor: default }
 #fbe-panel #fbe-src {
   flex: 1; min-width: 0; height: 36px;
   appearance: none; -webkit-appearance: none;
@@ -242,7 +275,7 @@
 }
 .fbe-q-clear:hover { background: rgba(16, 28, 34, .08); color: var(--text) }
 
-.fbe-tally-bar { display: flex; align-items: center; gap: 8px; min-height: 24px }
+.fbe-tally-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 24px }
 .fbe-check {
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
   font: 500 12px/1.2 var(--sans); color: var(--text); user-select: none;
@@ -263,7 +296,17 @@
 #fbe-count {
   margin-left: auto; font: 600 12px/1.2 var(--sans);
   font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap;
+  border: 0; border-radius: 6px; padding: 5px 8px;
+  cursor: pointer; background: var(--accent-soft);
 }
+#fbe-count:disabled { color: var(--dim); cursor: default; background: transparent }
+#fbe-count:not(:disabled)::after { content: attr(data-action); margin-left: 7px; font-weight: 500 }
+#fbe-count:hover:not(:disabled), #fbe-count[aria-pressed="true"] { color: white; background: var(--accent) }
+#fbe-hidden-count { color: #804708; background: #FFF6E7; border-radius: 5px; padding: 5px 8px; font-size: 12px }
+.fbe-tree-card:has(#fbe-hidden-count:not([hidden])) { min-height: 240px }
+.fbe-tree-card:has(#fbe-empty[data-state="nomatch"]:not([hidden])) { min-height: 290px }
+.fbe-tree-head:has(#fbe-count[aria-pressed="true"]) :is(.fbe-search-wrap, #fbe-since) { display: none }
+.fbe-tree-card:has(#fbe-count[aria-pressed="true"]) .fbe-fold { visibility: hidden }
 
 /* ── 自定义复选框 ── */
 #fbe-panel input[type=checkbox] {
@@ -290,6 +333,7 @@
 #fbe-tree .fbe-group input[type=checkbox]:indeterminate { opacity: 1 }
 
 /* ── 文档树 ── */
+#fbe-selection { display: contents }
 #fbe-tree {
   flex: 1; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
@@ -569,7 +613,7 @@
 @media (max-width: 480px) {
   #fbe-panel { right: 12px; bottom: 12px }
   .fbe-lede { display: none }
-  .fbe-tally-bar, .fbe-row--go { flex-wrap: wrap }
+  .fbe-row--go { flex-wrap: wrap }
   .fbe-head-right { gap: 4px }
 }
 @media (max-width: 360px) {
@@ -590,7 +634,7 @@
   outline: 2px solid var(--accent); outline-offset: 1px;
 }
 @media (prefers-reduced-motion: reduce) {
-  #fbe-fab, #fbe-panel *, #fbe-progress-fill, .fbe-fold svg { transition: none }
+  #fbe-fab, #fbe-fab .fbe-fab-label, #fbe-panel *, #fbe-progress-fill, .fbe-fold svg { transition: none }
   #fbe-empty.busy, #fbe-empty[data-state="busy"]::before,
   #fbe-progress.is-running #fbe-progress-fill { animation: none }
 }

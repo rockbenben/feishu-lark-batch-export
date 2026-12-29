@@ -34,7 +34,7 @@ For reading the code, changing the domains, or when the store is not an option. 
 
 ## Usage
 
-The corner button is **draggable** and remembers its position. The toolbar icon also opens and closes the panel.
+After first use, the idle button shrinks to an icon. Hover or focus it with Tab to expand it. Drag it or use the arrow keys to move it. The extension saves its position. Press Enter or Space to open the panel, or use the browser toolbar icon.
 
 ### 1. List the documents
 
@@ -54,6 +54,10 @@ Notes on URL lists:
 
 ### 2. Check what to export
 
+After changing the source or replacing the TXT file, click **List documents**. You cannot export or retry the old list until you switch back to its source.
+
+While searching, bulk selection and parent checkboxes affect only the filtered results. Previously selected documents outside the filter still export. The panel shows how many are hidden. Click **View selected** to review the full batch. In this view, unchecking a parent leaves its children selected. Return to the list to restore your search.
+
 Checking a row with children **checks everything under it**; **Alt-click** affects only that row. A dash in the box means the row itself is unchecked but something under it is checked — the dash itself never exports anything.
 
 Types that cannot be exported (mindnotes) are disabled and cannot be checked.
@@ -61,6 +65,8 @@ Types that cannot be exported (mindnotes) are disabled and cannot be checked.
 **Select by edit time** checks everything changed in the last 7 / 30 / 90 days, which suits incremental backups.
 
 ### 3. Pick a format and export
+
+The source, selection and settings stay locked during export. Close the panel to see progress and results on the floating button. Reopen it to stop the export.
 
 Multiple files are packed as `feishu-export-YYYY-MM-DD.zip`; a single file downloads directly, so Chrome never asks to allow multiple downloads. **Stop** mid-run aborts the active request; whatever finished is still packed.
 
@@ -155,10 +161,10 @@ node ~/.claude/skills/html-shot/render.mjs assets/social-card.html assets/social
 
 | Aspect | Value |
 | --- | --- |
-| Palette | `#101C22` ink · `#1E3440` slate · `#E8A33D` amber · `#C97E1E` deep amber · `#F2EDE4` paper |
+| Palette | `#101C22` ink · `#1E3440` slate · `#E8A33D` amber · `#106E65` teal · `#F4F7F9` light grey |
 | Type | Noto Serif SC for display · Noto Sans SC for body · Sarasa Fixed SC (CJK monospace) for the tree |
 
-The icon draws the panel itself: indented checkbox rows, parent outlined, children filled — "picking part of a tree". Amber is the single signal colour, used for the selected state and the 24-hour clock; Feishu's blue is deliberately absent. Monospace is used only where alignment matters (tree, filenames, numbers, log).
+Indented checkboxes in the icon represent the document tree. Teal marks selections and primary actions. Amber flags failed exports on the floating button.
 
 ## About the 365 Open Source Plan
 
