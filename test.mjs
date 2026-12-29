@@ -941,11 +941,12 @@ const contrastRatio = (a, b) => {
 
 test('contrast: 面板正文色对不低于 WCAG AA 的 4.5:1', () => {
   const pairs = [
-    ['主按钮白字 / 琥珀底', '#ffffff', cssToken('amber-deep')],
+    ['主按钮白字 / 强调色', '#ffffff', cssToken('accent')],
+    ['计数 / 白底', cssToken('accent'), cssToken('card-pure')],
     ['正文 / 纸底', cssToken('text'), cssToken('paper')],
     ['次级文字 / 纸底', cssToken('dim'), cssToken('paper')],
     ['页眉纸色字 / 墨底', cssToken('paper'), cssToken('ink')],
-    ['失败行锈红 / 纸底', '#9E2A1F', cssToken('paper')],
+    ['失败行 / 纸底', cssToken('danger'), cssToken('paper')],
   ];
   for (const [name, fg, bg] of pairs) {
     const r = contrastRatio(fg, bg);

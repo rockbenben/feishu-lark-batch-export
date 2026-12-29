@@ -1,15 +1,13 @@
-/* 面板的视觉身份跟 logo、社交图同一套：墨色的柜子，里面装着暖纸与琥珀信号色。
-   刻意不用飞书蓝 —— 这是这个工具唯一属于自己的界面，不该 cosplay 宿主应用。 */
 #fbe-fab, #fbe-panel {
   --ink: #101C22;
   --slate: #1E3440;
-  --paper: #F2EDE4;
-  --card: #FAF8F4;
+  --paper: #F4F7F9;
+  --card: #FAFBFC;
   --card-pure: #FFFFFF;
   --amber: #E8A33D;
-  --amber-deep: #A9640F;
-  --amber-hover: #91540B;
-  --amber-soft: rgba(169, 100, 15, .10);
+  --accent: #106E65;
+  --accent-hover: #0A554E;
+  --accent-soft: rgba(16, 110, 101, .10);
   --text: #1F2D34;
   --dim: #53616A;
   --line: rgba(16, 28, 34, .11);
@@ -49,7 +47,7 @@
 /* ── 主面板外壳 ── */
 #fbe-panel {
   position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
-  width: min(436px, calc(100vw - 24px));
+  width: min(456px, calc(100vw - 24px));
   max-height: min(84vh, 720px);
   display: flex; flex-direction: column;
   background: var(--paper); color: var(--text);
@@ -62,11 +60,11 @@
 /* ── 页眉 ── */
 #fbe-panel header {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 14px; background: var(--ink); color: var(--paper);
+  padding: 12px 15px; background: var(--ink); color: var(--paper);
 }
 .fbe-brand {
   display: inline-flex; align-items: center; gap: 8px;
-  font: 600 13.5px/1.2 var(--sans); letter-spacing: .01em;
+  font: 600 14.5px/1.2 var(--sans); letter-spacing: .01em;
   min-width: 0;
 }
 .fbe-brand .fbe-brand-ico { flex: none }
@@ -120,12 +118,13 @@
 #fbe-panel.fbe-settings-open #fbe-progress,
 #fbe-panel:has(#fbe-more[open]) #fbe-progress { display: none }
 #fbe-more:not([open]) { display: none }
-#fbe-more[open] { display: flex; flex-direction: column; gap: 10px }
+#fbe-more[open] > * + * { margin-top: 10px }
+#fbe-more[open] > .fbe-settings-head { margin-top: 0 }
 
 /* ── 顶部来源栏 ── */
 .fbe-source-bar { display: flex; align-items: center; gap: 8px; flex: none }
 #fbe-panel #fbe-src {
-  flex: 1; min-width: 0; height: 32px;
+  flex: 1; min-width: 0; height: 36px;
   appearance: none; -webkit-appearance: none;
   padding: 0 28px 0 10px;
   border: 1px solid var(--line-strong); border-radius: 7px;
@@ -134,7 +133,7 @@
   background-repeat: no-repeat;
   background-position: right 10px center;
   color: var(--text);
-  font: 500 12.5px/1 var(--sans);
+  font: 500 13px/1 var(--sans);
   cursor: pointer;
 }
 #fbe-panel #fbe-src:hover:not(:disabled) { border-color: rgba(16, 28, 34, .32) }
@@ -154,7 +153,7 @@
 .fbe-btn--ghost { background: transparent; border-color: var(--line) }
 .fbe-btn--ghost:hover:not(:disabled) { background: rgba(16, 28, 34, .05) }
 
-#fbe-scan { flex: none; height: 32px; padding: 0 11px }
+#fbe-scan { flex: none; height: 36px; padding: 0 11px }
 #fbe-scan.fbe-btn--go { padding: 0 14px; border: 0; flex: 0 0 auto }
 #fbe-scan.fbe-btn--subtle { background: var(--card); color: var(--text) }
 #fbe-scan.fbe-btn--subtle:hover:not(:disabled) { background: var(--card-pure) }
@@ -162,11 +161,11 @@
 /* 唯一重色控件：当前流程里最显眼的下一步 */
 .fbe-btn--go {
   flex: 1; padding: 10px 16px; border: 0; border-radius: 8px;
-  background: var(--amber-deep); color: #fff;
+  background: var(--accent); color: #fff;
   font: 600 13px/1.35 var(--sans); letter-spacing: .01em;
-  box-shadow: 0 2px 6px rgba(169, 100, 15, .22);
+  box-shadow: 0 2px 6px rgba(16, 110, 101, .22);
 }
-.fbe-btn--go:hover:not(:disabled) { background: var(--amber-hover) }
+.fbe-btn--go:hover:not(:disabled) { background: var(--accent-hover) }
 .fbe-btn--go:disabled {
   background: transparent; color: var(--dim); opacity: 1; box-shadow: none;
   outline: 1px solid var(--line-strong); outline-offset: -1px;
@@ -180,10 +179,10 @@
 
 #fbe-retry {
   flex: 0 0 auto; padding: 10px 12px; border-radius: 8px;
-  color: var(--amber-deep); border-color: rgba(169, 100, 15, .45);
+  color: var(--accent); border-color: rgba(16, 110, 101, .45);
   background: var(--card-pure); font-weight: 600;
 }
-#fbe-retry:hover:not(:disabled) { background: #FFFBF4; border-color: var(--amber-deep) }
+#fbe-retry:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent) }
 
 /* ── URL TXT 拖拽投放区 ── */
 .fbe-url-drop {
@@ -192,9 +191,9 @@
   background: var(--card);
   transition: border-color .15s ease, background-color .15s ease;
 }
-.fbe-url-drop.is-dragover { border-color: var(--amber-deep); background: var(--amber-soft) }
+.fbe-url-drop.is-dragover { border-color: var(--accent); background: var(--accent-soft) }
 .fbe-url-drop.has-file {
-  border-style: solid; border-color: rgba(169, 100, 15, .34); background: var(--card-pure);
+  border-style: solid; border-color: rgba(16, 110, 101, .34); background: var(--card-pure);
 }
 #fbe-url-choose { flex: none; height: 28px; padding: 0 10px }
 .fbe-url-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px }
@@ -209,7 +208,7 @@
 .fbe-tree-card {
   flex: 1; min-height: 170px;
   display: flex; flex-direction: column;
-  background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+  background: var(--card-pure); border: 1px solid var(--line); border-radius: 9px;
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(16, 28, 34, .04);
 }
@@ -226,16 +225,15 @@
 }
 #fbe-panel #fbe-q {
   appearance: none; -webkit-appearance: none;
-  width: 100%; height: 30px; padding: 0 28px;
+  width: 100%; height: 32px; padding: 0 28px;
   border: 1px solid var(--line); border-radius: 6px;
   background: var(--card); color: var(--text);
   font: 12.5px/1.4 var(--sans);
 }
-#fbe-panel #fbe-q:focus { background: var(--card-pure); border-color: var(--amber-deep); outline: none }
+#fbe-panel #fbe-q:focus { background: var(--card-pure); border-color: var(--accent); outline: none }
 #fbe-panel #fbe-q::placeholder { color: var(--dim) }
-#fbe-panel #fbe-q:disabled { background: rgba(16, 28, 34, .03); color: var(--dim); cursor: default }
-#fbe-panel #fbe-q:disabled::placeholder { color: rgba(83, 97, 106, .58) }
-.fbe-search-wrap:has(#fbe-q:disabled) .fbe-search-ico { opacity: .52 }
+.fbe-tree-head:has(#fbe-q:disabled),
+#fbe-panel:has(#fbe-q:disabled) .fbe-row--go:has(#fbe-stop[hidden]):has(#fbe-retry[hidden]) { display: none }
 #fbe-panel #fbe-q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none }
 .fbe-q-clear {
   position: absolute; right: 5px; width: 20px; height: 20px; padding: 0;
@@ -263,8 +261,8 @@
 #fbe-panel #fbe-since:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text) }
 #fbe-panel #fbe-since:disabled { opacity: .45; cursor: default }
 #fbe-count {
-  margin-left: auto; font: 500 11.5px/1.2 var(--mono);
-  font-variant-numeric: tabular-nums; color: var(--dim); white-space: nowrap;
+  margin-left: auto; font: 600 12px/1.2 var(--sans);
+  font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap;
 }
 
 /* ── 自定义复选框 ── */
@@ -276,14 +274,14 @@
   background-repeat: no-repeat; background-position: center;
   transition: background-color .12s ease, border-color .12s ease;
 }
-#fbe-panel input[type=checkbox]:hover:not(:disabled) { border-color: var(--amber-deep) }
+#fbe-panel input[type=checkbox]:hover:not(:disabled) { border-color: var(--accent) }
 #fbe-panel input[type=checkbox]:checked {
-  background-color: var(--amber-deep); border-color: var(--amber-deep);
+  background-color: var(--accent); border-color: var(--accent);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.5 6.2 5 8.7 9.5 3.5'/%3E%3C/svg%3E");
 }
 #fbe-panel input[type=checkbox]:indeterminate {
-  background-color: var(--amber-soft); border-color: var(--amber-deep);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='2.5' y='5' width='7' height='2' rx='1' fill='%23A9640F'/%3E%3C/svg%3E");
+  background-color: var(--accent-soft); border-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='2.5' y='5' width='7' height='2' rx='1' fill='%23106E65'/%3E%3C/svg%3E");
 }
 #fbe-panel input[type=checkbox]:disabled {
   opacity: .42; cursor: default; background-color: rgba(16, 28, 34, .04);
@@ -296,14 +294,12 @@
   flex: 1; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
   padding: 5px 0; scrollbar-gutter: stable;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 #fbe-tree:not(.fbe-filtering) > div.fbe-collapsed-hide { display: none }
 #fbe-tree > div {
   position: relative;
   display: flex; align-items: center; gap: 6px;
-  min-height: 30px; padding-top: 2px; padding-bottom: 2px; padding-right: 10px;
+  min-height: 32px; padding-top: 2px; padding-bottom: 2px; padding-right: 10px;
   white-space: nowrap;
 }
 /* 层级垂直参考线：左缘对齐父级折叠三角中线，只在 depth > 0 时出现 */
@@ -318,8 +314,8 @@
   pointer-events: none;
 }
 #fbe-tree > div:hover { background: rgba(16, 28, 34, .045) }
-#fbe-tree > div.is-checked { background: rgba(232, 163, 61, .09) }
-#fbe-tree > div.is-checked:hover { background: rgba(232, 163, 61, .15) }
+#fbe-tree > div.is-checked { background: #EDF8F5 }
+#fbe-tree > div.is-checked:hover { background: #DCF2EC }
 
 .fbe-fold, .fbe-fold-spacer {
   flex: none; width: 16px; height: 20px;
@@ -338,7 +334,7 @@
   flex: none; width: 15px; height: 15px;
   display: inline-flex; align-items: center; justify-content: center;
 }
-.fbe-ico--folder { color: var(--amber-deep) }
+.fbe-ico--folder { color: var(--accent) }
 .fbe-ico--doc { color: #355464 }
 .fbe-ico--sheet { color: #266A43 }
 .fbe-ico--base { color: #6B4D84 }
@@ -347,7 +343,7 @@
 
 .fbe-name {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
-  font: 450 12.5px/1.45 var(--sans); color: var(--text);
+  font: 450 13px/1.45 var(--sans); color: var(--text);
 }
 /* 目录行保持清晰可读（不再用 42% 透明度跟不可导出项混为一谈） */
 .fbe-group .fbe-name { font-weight: 600; color: var(--ink); cursor: pointer }
@@ -359,7 +355,7 @@
   color: var(--dim); padding: 2px 6px; border-radius: 4px;
   background: rgba(16, 28, 34, .048); letter-spacing: .02em;
 }
-.fbe-group .fbe-kind { background: var(--amber-soft); color: var(--amber-deep) }
+.fbe-group .fbe-kind { background: var(--accent-soft); color: var(--accent) }
 
 /* ── 空态与进度提示 ── */
 #fbe-empty {
@@ -369,14 +365,18 @@
   color: var(--dim); font-size: 12.5px; line-height: 1.6;
 }
 #fbe-empty::before {
-  content: ""; width: 32px; height: 32px; border-radius: 50%;
+  content: ""; width: 36px; height: 36px; border-radius: 50%;
   background-color: rgba(16, 28, 34, .055);
   background-repeat: no-repeat; background-position: center; background-size: 16px 16px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2353616A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2h5.2L12.5 5.3V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z'/%3E%3Cpath d='M9 2v3.5h3.5M5.5 8.5h5'/%3E%3C/svg%3E");
 }
+#fbe-empty[data-state="invite"]::before {
+  width: 80px; height: 56px; border-radius: 0;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 56' fill='none' stroke='%23106E65' stroke-width='1.6' stroke-linejoin='round' stroke-linecap='round'%3E%3Cellipse cx='40' cy='50' rx='33' ry='4' fill='%23E3F2EF' stroke='none'/%3E%3Cpath d='M13 45V16q0-4 4-4h14l6 6h24q4 0 4 4v23z' fill='%2389CFC0'/%3E%3Crect x='26' y='5' width='32' height='39' rx='3' fill='white' transform='rotate(8 42 24)'/%3E%3Cpath d='M34 13l17 2m-18 4 12 1'/%3E%3Cpath d='M13 44l4-16q1-3 4-3h45q4 0 3 4l-4 17q-1 3-5 3H17q-5 0-4-5Z' fill='%23E1F6F0'/%3E%3Cpath d='M41 31v11m-5-5 5 5 5-5' stroke-width='2.2'/%3E%3Cpath d='M70 9v8m-4-4h8M8 22v5m-2.5-2.5h5' stroke='%23D79432'/%3E%3C/svg%3E");
+}
 #fbe-empty[data-state="busy"]::before {
-  background-color: var(--amber-soft);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23A9640F' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M13.5 8a5.5 5.5 0 1 1-1.6-3.9'/%3E%3C/svg%3E");
+  background-color: var(--accent-soft);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23106E65' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M13.5 8a5.5 5.5 0 1 1-1.6-3.9'/%3E%3C/svg%3E");
   animation: fbe-spin 1s linear infinite;
 }
 #fbe-empty[data-state="error"]::before {
@@ -397,7 +397,7 @@
 }
 .fbe-settings-head { display: flex; align-items: center; gap: 8px }
 #fbe-settings-back { padding: 5px 9px; font-size: 12px }
-.fbe-settings-title { font: 600 13.5px/1.2 var(--sans); color: var(--ink) }
+.fbe-settings-title { font: 600 14.5px/1.2 var(--sans); color: var(--ink) }
 
 .fbe-preview-card {
   background: var(--ink); color: var(--paper);
@@ -411,7 +411,7 @@
 .fbe-preview-img { color: rgba(242, 237, 228, .72); margin-top: 2px }
 
 .fbe-opt-group {
-  background: var(--card); border: 1px solid var(--line);
+  background: var(--card-pure); border: 1px solid var(--line);
   border-radius: 9px; overflow: hidden;
 }
 .fbe-opt-group-title {
@@ -432,7 +432,7 @@
   font-size: 11.5px; line-height: 1.5; margin-top: 2px;
 }
 .fbe-opt.is-muted > span { opacity: .72 }
-.fbe-opt .fbe-opt-note { color: var(--amber-deep); font-weight: 500; margin-top: 3px }
+.fbe-opt .fbe-opt-note { color: var(--accent); font-weight: 500; margin-top: 3px }
 
 #fbe-hint {
   margin: 0; padding: 2px 4px 4px;
@@ -441,7 +441,7 @@
 
 /* ── 底部固定导出区 ── */
 .fbe-dock {
-  background: var(--card);
+  background: var(--card-pure);
   border-top: 1px solid var(--line);
   padding: 10px 12px 11px;
   display: flex; flex-direction: column; gap: 7px;
@@ -456,24 +456,24 @@
 }
 .fbe-seg-btn {
   border: 0; border-radius: 5px; background: transparent; color: var(--dim);
-  padding: 5px 4px; font: 500 11.5px/1.2 var(--sans); cursor: pointer;
+  min-height: 28px; padding: 5px 4px; font: 500 12px/1.2 var(--sans); cursor: pointer;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: background-color .14s ease, color .14s ease, box-shadow .14s ease;
 }
 .fbe-seg-btn:hover { color: var(--ink) }
 .fbe-seg-btn.is-active {
-  background: var(--card-pure); color: var(--ink); font-weight: 600;
+  background: var(--accent); color: white; font-weight: 600;
   box-shadow: 0 1px 2px rgba(16, 28, 34, .12);
 }
 
-.fbe-btn--icon { height: 28px; padding: 0 9px; font-size: 11.5px }
+.fbe-btn--icon { height: 32px; padding: 0 9px; font-size: 12px }
 #fbe-settings-btn[aria-expanded="true"] {
   background: var(--ink); color: var(--paper); border-color: var(--ink);
 }
 
 .fbe-meta-summary {
   border: 0; background: transparent; padding: 0 2px; text-align: left;
-  color: var(--dim); font: 11px/1.35 var(--sans); cursor: pointer;
+  color: var(--dim); font: 12px/1.35 var(--sans); cursor: pointer;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .fbe-meta-summary:hover { color: var(--text) }
@@ -492,11 +492,11 @@
 }
 #fbe-progress-fill {
   height: 100%; width: 0; border-radius: 99px;
-  background: var(--amber);
+  background: var(--accent);
   transition: width .25s ease;
 }
 #fbe-progress.is-running #fbe-progress-fill {
-  background: linear-gradient(90deg, var(--amber) 0%, #F3BC65 50%, var(--amber) 100%);
+  background: linear-gradient(90deg, var(--accent) 0%, #44AD98 50%, var(--accent) 100%);
   background-size: 200% 100%;
   animation: fbe-shimmer 1.6s linear infinite;
 }
@@ -504,18 +504,29 @@
 #fbe-progress-text { white-space: nowrap; font-variant-numeric: tabular-nums }
 
 #fbe-log-wrap {
+  position: relative;
   border: 1px solid var(--line); border-radius: 8px;
   background: var(--paper); overflow: hidden;
 }
 .fbe-log-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 4px 7px 4px 10px;
-  border-bottom: 1px solid var(--line);
-  background: rgba(16, 28, 34, .035);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 74px 0 12px; height: 32px;
+  color: var(--dim); cursor: pointer; list-style: none;
 }
+.fbe-log-head::before {
+  content: ""; flex: none; width: 5px; height: 5px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+#fbe-log-details[open] .fbe-log-head::before { transform: rotate(45deg) }
+#fbe-log-details[open] .fbe-log-head { border-bottom: 1px solid var(--line) }
+#fbe-log-details[open] #fbe-log-latest { display: none }
+.fbe-log-head:hover { background: var(--line) }
+#fbe-log-latest { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 #fbe-log-wrap.fbe-log-tools-on .fbe-log-head { background: rgba(158, 42, 31, .06) }
-.fbe-log-title { font: 600 11px/1.2 var(--sans); color: var(--dim) }
+.fbe-log-title { flex: none; font: 600 12px/1.2 var(--sans); color: var(--text) }
 .fbe-log-copy {
+  position: absolute; right: 6px; top: 5px; height: 22px;
   display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 7px; border: 1px solid var(--line); border-radius: 4px;
   background: var(--card-pure); color: var(--dim); cursor: pointer;
@@ -555,16 +566,31 @@
 #fbe-tree::-webkit-scrollbar-thumb:hover,
 #fbe-log::-webkit-scrollbar-thumb:hover { background: rgba(16, 28, 34, .34) }
 
+@media (max-width: 480px) {
+  #fbe-panel { right: 12px; bottom: 12px }
+  .fbe-lede { display: none }
+  .fbe-tally-bar, .fbe-row--go { flex-wrap: wrap }
+  .fbe-head-right { gap: 4px }
+}
+@media (max-width: 360px) {
+  #fbe-panel header { padding: 10px }
+  .fbe-brand { font-size: 13px; gap: 4px }
+  .fbe-format-bar { flex-wrap: wrap; justify-content: space-between }
+  .fbe-lede { display: block }
+  .fbe-seg { flex-basis: 100%; order: 1 }
+}
+@media (max-height: 580px) {
+  #fbe-panel { max-height: calc(100vh - 24px); bottom: 12px; overflow-y: auto }
+  #fbe-body { min-height: 240px }
+}
+
 /* ── 无障碍底线 ── */
 #fbe-fab:focus-visible,
 #fbe-panel :is(button, select, input, summary, a):focus-visible {
-  outline: 2px solid var(--amber-deep); outline-offset: 1px;
+  outline: 2px solid var(--accent); outline-offset: 1px;
 }
 @media (prefers-reduced-motion: reduce) {
   #fbe-fab, #fbe-panel *, #fbe-progress-fill, .fbe-fold svg { transition: none }
   #fbe-empty.busy, #fbe-empty[data-state="busy"]::before,
   #fbe-progress.is-running #fbe-progress-fill { animation: none }
-}
-@media (forced-colors: active) {
-  #fbe-tree { -webkit-mask-image: none; mask-image: none }
 }

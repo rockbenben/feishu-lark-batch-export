@@ -236,6 +236,17 @@ try {
   const expectedListLog = ZH.listDoneExportable.message.replace('$1', '11').replace('$2', '7');
   check('列表日志说明总数里有多少可导出', listLog.includes(expectedListLog),
     `"${listLog}" 期望含 "${expectedListLog}"`);
+  check('选择计数只包含可导出的文档',
+    await evalJS(`document.getElementById('fbe-count').textContent`) ===
+      ZH.selectedCount.message.replace('$1', '6').replace('$2', '7'));
+  check('列出成功后只显示摘要，仍可复制日志', await evalJS(`
+    document.getElementById('fbe-log-latest').innerText === ${JSON.stringify(expectedListLog)}
+    && document.getElementById('fbe-log-copy').checkVisibility()
+    && !document.getElementById('fbe-log').checkVisibility()`));
+  await evalJS(`document.querySelector('.fbe-log-head').focus()`);
+  await pressKey('Enter', 13);
+  check('键盘可展开完整日志', await evalJS(`document.getElementById('fbe-log').checkVisibility()`));
+  await pressKey('Enter', 13);
 
   if (pIdx >= 0) {
     await uncheckAll();
@@ -670,6 +681,10 @@ try {
   check('还没列出文档时筛选框不可用',
     !emptyState.panelHidden && emptyState.qDisabled && emptyState.rows === 0,
     `panel.hidden=${emptyState.panelHidden} q.disabled=${emptyState.qDisabled} rows=${emptyState.rows}`);
+  check('列出前隐藏筛选和导出按钮', await evalJS(`
+    !document.getElementById('fbe-q').checkVisibility()
+    && !document.getElementById('fbe-start').checkVisibility()
+    && document.getElementById('fbe-scan').checkVisibility()`));
   await evalJS(`document.getElementById('fbe-scan').click()`);
   for (let i = 0; i < 100; i++) {
     if (await evalJS(`!document.getElementById('fbe-scan').disabled
@@ -677,11 +692,14 @@ try {
     await new Promise((r) => setTimeout(r, 200));
   }
   check('列出之后筛选框恢复可用',
-    !(await evalJS(`document.getElementById('fbe-q').disabled`)),
+    await evalJS(`!document.getElementById('fbe-q').disabled
+      && document.getElementById('fbe-q').checkVisibility()
+      && document.getElementById('fbe-start').checkVisibility()`),
     'rows=5 后 q.disabled 应为 false');
 
   // 停止后已完成的条目不参与下一轮：再点开始只处理剩下的
   await openFixture('st=stopped&lang=zh_CN');
+  check('停止导出后能看到完整日志', await evalJS(`document.getElementById('fbe-log').checkVisibility()`));
   const stoppedState = await evalJS(`(() => {
     const boxes=[...document.querySelectorAll('${CB}')];
     return {

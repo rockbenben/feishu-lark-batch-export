@@ -1093,6 +1093,9 @@
   function log(msg) {
     const el = $('fbe-log');
     const wrap = $('fbe-log-wrap');
+    const latest = $('fbe-log-latest');
+    latest.textContent = msg;
+    latest.title = msg;
     wrap.hidden = false; // 没话说的时候不占地方
     // 一行一个 span：✗ 行要有自己的颜色，整块 textContent 拼接做不到。
     // 复制读的是 textContent，span 不改变复制结果。
@@ -1297,7 +1300,6 @@
   function refreshCount() {
     const boxes = checkboxes();
     const n = boxes.filter((c) => c.checked).length;
-    $('fbe-count').textContent = rows.length && !scanning ? t('selectedCount', n, rows.length) : '';
     const treeLines = $('fbe-tree').children;
     for (let i = 0; i < boxes.length; i++) {
       if (treeLines[i]) treeLines[i].classList.toggle('is-checked', boxes[i].checked);
@@ -1305,6 +1307,7 @@
     // 半选这套词汇树行都有，发起全选的框也该有：部分选中时亮横杠，
     // 点它走浏览器原生语义（先清后勾），而不是「再勾更多」。
     const live = boxes.filter((c) => !c.disabled).length;
+    $('fbe-count').textContent = rows.length && !scanning ? t('selectedCount', n, live) : '';
     // checked 与 indeterminate 都要跟真实勾选同步。只维护 indeterminate 时，
     // 程序化清空勾选（按时间勾选 0 命中）会把「全选」留在已勾状态；
     // 反过来逐条勾满后它又停在未勾状态 —— 两种都在跟计数行打架。
@@ -1699,6 +1702,9 @@
     failed = [];
     lastProgress = { done: 0, total: 0 };
     $('fbe-log').textContent = '';
+    $('fbe-log-details').open = false;
+    $('fbe-log-latest').textContent = '';
+    $('fbe-log-latest').title = '';
     logHasLines = false;
     $('fbe-log-wrap').hidden = true;
     $('fbe-log-wrap').classList.remove('fbe-log-tools-on');
@@ -1727,6 +1733,7 @@
         srcSel.value = matched;
         updateSourceControls();
         const name = matched === 'wiki' ? t('srcWiki') : matched === 'folder' ? t('srcFolder') : t('srcDrive');
+        $('fbe-log-details').open = true;
         log(t('srcAutoSwitched', name));
       }
       let items;
@@ -1752,12 +1759,16 @@
       if (src === 'urls') log(t('urlListDone', rows.length));
       else if (rows.length > exportableCount) log(t('listDoneExportable', rows.length, exportableCount));
       else log(t('listDonePlain', rows.length));
-      if (skips.length) log(t('listSkipped', skips.length, skips.slice(0, 5).join('; ')));
+      if (skips.length) {
+        $('fbe-log-details').open = true;
+        log(t('listSkipped', skips.length, skips.slice(0, 5).join('; ')));
+      }
     } catch (e) {
       rows = [];
       renderTree();
       // 原因写进日志（内层消息本身就说清了发生什么，外面别再套一层「没能……」），
       // 空白区换成「接下来能试什么」—— 失败之后那块地方不该还在念通用的开场白。
+      $('fbe-log-details').open = true;
       log(t('listFailed', e.message));
       showEmpty(t('emptyFailed'), false, 'error');
     } finally {
@@ -1796,6 +1807,7 @@
     $('fbe-retry').hidden = true;
     $('fbe-scan').disabled = true;
     $('fbe-progress').classList.add('is-running');
+    $('fbe-log-details').open = true;
     refreshCount();
 
     const want = $('fbe-fmt').value;
@@ -2087,7 +2099,7 @@
       <div id="fbe-body">
         <div id="fbe-main-view">
           <div class="fbe-source-bar">
-            <select id="fbe-src" title="${t('srcTip')}">
+            <select id="fbe-src" title="${t('srcTip')}" aria-label="${t('srcTip')}">
               <option value="wiki">${t('srcWiki')}</option>
               <option value="folder">${t('srcFolder')}</option>
               <option value="drive">${t('srcDrive')}</option>
@@ -2107,12 +2119,12 @@
             <div class="fbe-tree-head">
               <div class="fbe-search-wrap">
                 <span class="fbe-search-ico">${ICO_SEARCH}</span>
-                <input type="search" id="fbe-q" placeholder="${t('filterPlaceholder')}">
+                <input type="search" id="fbe-q" placeholder="${t('filterPlaceholder')}" aria-label="${t('filterPlaceholder')}">
                 <button type="button" id="fbe-q-clear" class="fbe-q-clear" title="${t('clearFilter')}" aria-label="${t('clearFilter')}" hidden>${ICO_CLEAR}</button>
               </div>
               <div class="fbe-tally-bar">
                 <label class="fbe-check"><input type="checkbox" id="fbe-all"><span id="fbe-all-label">${t('selectAll')}</span></label>
-                <select id="fbe-since" title="${t('recentTip')}">
+                <select id="fbe-since" title="${t('recentTip')}" aria-label="${t('recentHead')}">
                   <option value="0">${t('recentHead')}</option>
                   <option value="7">${t('recentDays', 7)}</option>
                   <option value="30">${t('recentDays', 30)}</option>
@@ -2188,12 +2200,15 @@
           <span id="fbe-progress-text"></span>
         </div>
         <div id="fbe-log-wrap" hidden>
-          <div class="fbe-log-head">
-            <span class="fbe-log-title">${t('logTitle')}</span>
-            <button type="button" id="fbe-log-copy" class="fbe-log-copy"
-                    title="${t('copyLog')}">${ICO_COPY}<span class="fbe-log-copy-txt">${t('copyLog')}</span></button>
-          </div>
-          <pre id="fbe-log"></pre>
+          <details id="fbe-log-details">
+            <summary class="fbe-log-head">
+              <span class="fbe-log-title">${t('logTitle')}</span>
+              <span id="fbe-log-latest"></span>
+            </summary>
+            <pre id="fbe-log"></pre>
+          </details>
+          <button type="button" id="fbe-log-copy" class="fbe-log-copy"
+                  title="${t('copyLog')}">${ICO_COPY}<span class="fbe-log-copy-txt">${t('copyLog')}</span></button>
         </div>
       </div>`;
 
@@ -2306,6 +2321,12 @@
     };
     $('fbe-retry').onclick = () => runSafely(failed.slice());
     $('fbe-log-copy').onclick = copyCurrentLog;
+    $('fbe-log-details').ontoggle = (event) => {
+      if (event.currentTarget.open) {
+        const el = $('fbe-log');
+        el.scrollTop = el.scrollHeight;
+      }
+    };
     $('fbe-lang').onchange = async (e) => {
       await loadLocale(e.target.value);
       rebuildPanel();
@@ -2321,6 +2342,8 @@
     const wasOpen = panel && !panel.hidden;
     const wasSettingsOpen = $('fbe-more') ? $('fbe-more').open : false;
     const logText = $('fbe-log') ? $('fbe-log').textContent : '';
+    const latest = $('fbe-log-latest')?.textContent || '';
+    const logOpen = $('fbe-log-details')?.open || false;
     const checkedBefore = checkboxes().map((c) => c.checked);
     const query = $('fbe-q') ? $('fbe-q').value : '';
     const currentSource = $('fbe-src') ? $('fbe-src').value : sourceForPath(location.pathname);
@@ -2355,6 +2378,9 @@
     buildPanel();
 
     $('fbe-log').textContent = logText;
+    $('fbe-log-latest').textContent = latest;
+    $('fbe-log-latest').title = latest;
+    $('fbe-log-details').open = logOpen;
     logHasLines = !!logText; // 内容是搬过来的，首行该不该带换行跟着它走
     $('fbe-log-wrap').hidden = !logText;
     $('fbe-log-wrap').classList.toggle('fbe-log-tools-on', LOG_TOOLS_ON_RE.test(logText));

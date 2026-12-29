@@ -12,7 +12,7 @@ Batch-exports from a **wiki**, **drive**, or a **URL list**, on both Feishu and 
 
 **Images are saved locally too.** In Feishu's exported Markdown, images are signed temporary URLs that expire in about 24 hours; without saving them, a backup is text-only within days.
 
-Once installed, click the **Batch export** button in the bottom-right corner of any Feishu page and follow steps 1 → 2 → 3 in the panel.
+Click **Batch export** in the bottom-right corner of a Feishu page. On a wiki document or folder page, the panel lists documents automatically. Select the documents, choose a format and start the export.
 
 <br clear="right">
 
