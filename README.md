@@ -1,24 +1,30 @@
 # <img src="extension/icons/icon-48.png" width="36" height="36" align="absmiddle" alt=""> 飞书 / Lark 文档批量导出
 
-> 飞书自带的导出只能一篇一篇点。这个 Chrome 扩展让你在目录树里勾一批，拿到一个 zip。
+> 飞书自带的导出只能一篇一篇点。这个扩展让你勾选多篇文档，一次导出。
+
+所有文件打包成一个 ZIP，默认保留目录结构和 Markdown 配图。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Chrome 应用商店](https://img.shields.io/chrome-web-store/v/lomkhccnocgfifghblhfidifhnilcgdi)](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi) [![365 开源计划 #032](https://img.shields.io/badge/365%20%E5%BC%80%E6%BA%90%E8%AE%A1%E5%88%92-%23032-1f6feb)](https://github.com/rockbenben/365opensource)
 
-[⬇ 从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi) · [English](README.en.md)
+[Chrome 商店安装](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi) · [最新版 ZIP](https://github.com/rockbenben/feishu-lark-batch-export/releases/latest) · [English](README.en.md)
 
-<img src="assets/panel.png" width="380" align="right" alt="面板：列出知识库、勾选文档、开始导出">
+## 快速开始
 
-支持从**知识库**、**云空间**或**一份 URL 列表**批量导出，飞书和 Lark 都能用。可导出 Markdown / Word / PDF，多个文件自动打包，目录结构原样保留。
+<img src="assets/panel.png" width="336" align="right" alt="批量导出面板中已勾选 6 项，导出格式为自动">
 
-**图片会一并保存到本地。** 飞书导出的 Markdown 里，图片是带签名的临时链接，约 24 小时后失效；不存下来的话，备份过几天就只剩文字了。
+安装扩展后，登录飞书或 Lark，刷新安装前已打开的页面。
 
-在飞书页面右下角点「批量导出」。打开知识库文档或文件夹时，面板会自动列出文档。勾选需要的文档，选好格式，点「开始导出」。
+打开知识库文档或云空间文件夹，点右下角的「批量导出」，面板会自动列出目录树。
+
+**可以勾选多篇文档，也可以直接勾选整个文件夹。** 选好 Markdown、Word 或 PDF 格式，点「开始导出」即可。
+
+飞书的图片链接会过期。导出 Markdown 时，扩展默认把配图一起存进 ZIP，解压后离线也能看图。
 
 <br clear="right">
 
 ## 安装
 
-[从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi)，点「添加至 Chrome」。**安装前已经打开的飞书标签页需要刷新一次**，扩展不会注入到旧页面。
+打开 [Chrome 应用商店](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi)，点「添加至 Chrome」。
 
 界面语言默认跟随浏览器，支持中英文，也可以在面板右上角手动切换。
 
@@ -26,7 +32,7 @@
 
 ### 手动安装（开发者模式）
 
-适用于想看代码、需要改域名，或无法使用商店的情况。[下载最新 zip](https://github.com/rockbenben/feishu-lark-batch-export/releases/latest) 解压，或直接 clone 本仓库，然后：
+适用于想看代码、需要改域名，或无法使用商店的情况。[下载最新 ZIP](https://github.com/rockbenben/feishu-lark-batch-export/releases/latest) 解压，或直接 clone 本仓库，然后：
 
 1. 打开 `chrome://extensions`，右上角开启**开发者模式**。
 2. 点**「加载已解压的扩展程序」**，选择包含 `manifest.json` 的目录（zip 解压出来的文件夹，或仓库里的 `extension/`）。
@@ -68,7 +74,7 @@ URL 列表的几点说明：
 
 导出期间，来源、勾选和导出设置会锁定。收起面板后，悬浮按钮会显示进度和结果。需要停止时，重新打开面板点「停止」。
 
-多个文件时自动打包为 `飞书导出-YYYY-MM-DD.zip`，只有一个文件就直接下载它，所以不会触发 Chrome「允许下载多个文件」的弹窗。中途点「停止」会中止当前请求，已导出的部分照样打包。
+多个文件时自动打包为 `飞书导出-YYYY-MM-DD.zip`，只有一个文件时直接下载。即使只选一篇 Markdown 文档，只要还保存了配图，也会下载 ZIP。中途点「停止」会中止当前请求，已导出的部分照样打包。
 
 下载单次最多等待 120 秒。网络错误和 HTTP 408 / 429 / 5xx 自动重试，最多两次，间隔 1 秒（响应带 `Retry-After` 时按其等待，最长 30 秒）；401 / 403 / 404 等确定性错误直接记为失败。API 请求单次最多等待 30 秒，导出进度轮询不重试、总计不超过 120 秒。失败只记一条日志并附来源链接。
 
@@ -76,14 +82,14 @@ URL 列表的几点说明：
 
 ## 设置
 
-在「更多设置」里。默认值的目标是**尽量保真地把知识库镜像到本地**。
+点导出格式旁的「设置」即可调整以下选项。
 
 | 开关 | 默认 | 说明 |
 | --- | --- | --- |
 | 一并保存图片 | **开** | 图片链接约 24 小时过期，不保存的话几天后图就全挂了 |
 | 保留目录结构 | **开** | 目录层级是知识库里真实的信息，平铺会丢掉它，还会让不同目录下的同名文档撞成 `(2)` |
 | 一并保存评论 | 关 | 多数人只要正文；但讨论区经常有正文里没有的结论 |
-| 文件名带序号 | 关 | 默认要干净的 `标题.md`。想保留知识库里的排序再开 |
+| 文件名带序号 | 关 | 在文件名前加 `001-`、`002-` 等序号，保留知识库中的顺序 |
 | 文件名带上级目录 | 关 | 目录结构开着时它是冗余的，只在平铺又要消歧时才需要 |
 | 文件名带文档唯一 id | **开** | 文件名形如 `标题-doxcnAbC123.md`，和图片目录 `assets/<id>/` 能直接对上 |
 
@@ -116,7 +122,7 @@ URL 列表的几点说明：
 ## 注意
 
 - **串行导出，每篇间隔 1.5 秒。** 导出在飞书侧是排队任务，并发容易触发限频。几十篇请预留几分钟。这个间隔是保守估计，未实测真实阈值，目前是代码常量而非设置项。
-- **打包占内存。** 所有产物先收集再打 zip。内容以 Blob 持有，不进 JS 堆，几百 MB 的批次没问题；不支持 zip64，超出 ZIP32 范围（文件数、大小、偏移）时会明确报错，不会生成损坏的包。zip 用 STORE 不压缩——docx / pdf / xlsx / png 本来就是压缩格式。
+- **打包占内存。** 所有产物先收集再打 zip。内容以 Blob 持有，不进 JS 堆，大批量导出时建议分批处理；不支持 zip64，超出 ZIP32 范围（文件数、大小、偏移）时会明确报错，不会生成损坏的包。zip 用 STORE 不压缩——docx / pdf / xlsx / png 本来就是压缩格式。
 - 单篇失败不中断队列，日志记一行，跑完可以点「重试失败的 N 篇」。
 - 扩展只用浏览器里已有的登录态调用飞书自己的 Web 接口，**不上传任何数据，没有服务端**。后台脚本只负责转发工具栏点击、读取语言文件，以及为附件直链读取原文件名。详见 [`PRIVACY.md`](PRIVACY.md)。
 - 用的是飞书内部接口，飞书改版可能导致失效。接口细节和实测的类型矩阵记在 [`docs/how-it-works.md`](docs/how-it-works.md)，方便对照修。
@@ -131,7 +137,7 @@ Chrome 138 起，注入用户脚本需要单独的 **userScripts** 权限，默�
 node --test test.mjs
 ```
 
-测试直接读取 `extension/content.js` 源码求值，没有构建步骤，不会出现两份实现漂移。覆盖格式映射、URL 列表解析、导出结果文件名归一、文件名清洗与 id 拼接、日志复制、图片与下载重试、重名处理、树扁平化、空间根定位、手写的 zip 容器、云空间节点归一，以及两份语言文件的一致性（key 集合、占位符个数、代码与 manifest 引用的 key 都存在、界面无写死中文、商店字段不超 Chrome 字符上限）。i18n 测试做过变异验证：故意删 key、去占位符，确认测试会红。
+测试直接读取 `extension/content.js` 源码求值，没有构建步骤，不会出现两份实现漂移。覆盖格式映射、URL 列表解析、导出结果文件名归一、文件名清洗与 id 拼接、日志复制、图片与下载重试、重名处理、树扁平化、空间根定位、手写的 zip 容器、云空间节点归一，以及两份语言文件的一致性（key 集合、占位符个数、代码与 manifest 引用的 key 都存在、界面无写死中文、商店字段不超 Chrome 字符上限）。
 
 ```
 extension/

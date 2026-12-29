@@ -1,24 +1,30 @@
 # <img src="extension/icons/icon-48.png" width="36" height="36" align="absmiddle" alt=""> Feishu / Lark Batch Export
 
-> Feishu's built-in export handles one document at a time. This Chrome extension lets you check off a batch in the tree and get a single zip.
+> Feishu exports one document at a time. This extension lets you select and export a batch.
+
+Download one ZIP with the original folder structure and Markdown images included by default.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/lomkhccnocgfifghblhfidifhnilcgdi)](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi) [![365 Open Source Plan #032](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23032-1f6feb)](https://github.com/rockbenben/365opensource)
 
-[⬇ Install from the Chrome Web Store](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi) · [简体中文](README.md)
+[Chrome Web Store](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi) · [Latest ZIP](https://github.com/rockbenben/feishu-lark-batch-export/releases/latest) · [简体中文](README.md)
 
-<img src="assets/panel-en.png" width="380" align="right" alt="The panel: list a wiki, check documents, export">
+## Quick start
 
-Batch-exports from a **wiki**, **drive**, or a **URL list**, on both Feishu and Lark. Outputs Markdown / Word / PDF; multiple files are packed automatically with the folder structure preserved.
+<img src="assets/panel-en.png" width="336" align="right" alt="Batch export panel with six items selected in a wiki and Auto format enabled">
 
-**Images are saved locally too.** In Feishu's exported Markdown, images are signed temporary URLs that expire in about 24 hours; without saving them, a backup is text-only within days.
+Install the Chrome extension, sign in to Feishu or Lark and reload any tabs that were already open.
 
-Click **Batch export** in the bottom-right corner of a Feishu page. On a wiki document or folder page, the panel lists documents automatically. Select the documents, choose a format and start the export.
+Open a wiki document or Drive folder and click **Batch export** in the bottom-right corner. The document tree appears automatically.
+
+**Select individual documents or check a folder to include everything inside it.** Choose **Markdown**, **Word** or **PDF**, then click the export button at the bottom of the panel.
+
+Feishu image links expire. The extension saves Markdown images in the ZIP so you can view them offline after extraction.
 
 <br clear="right">
 
 ## Install
 
-[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi) and click **Add to Chrome**. **Reload any Feishu tab that was already open** — the extension is not injected into pages loaded before installation.
+Click **Add to Chrome** on the [Chrome Web Store listing](https://chromewebstore.google.com/detail/lomkhccnocgfifghblhfidifhnilcgdi).
 
 The UI follows your browser language (Chinese and English) and can be switched in the top-right of the panel.
 
@@ -68,22 +74,22 @@ Types that cannot be exported (mindnotes) are disabled and cannot be checked.
 
 The source, selection and settings stay locked during export. Close the panel to see progress and results on the floating button. Reopen it to stop the export.
 
-Multiple files are packed as `feishu-export-YYYY-MM-DD.zip`; a single file downloads directly, so Chrome never asks to allow multiple downloads. **Stop** mid-run aborts the active request; whatever finished is still packed.
+Multiple files are packed as `feishu-export-YYYY-MM-DD.zip`; a single file downloads directly. Even one Markdown document produces a ZIP if the extension also saves images. **Stop** mid-run aborts the active request; whatever finished is still packed.
 
 Each download waits up to 120 seconds. Network errors and HTTP 408 / 429 / 5xx retry up to twice, one second apart (or per `Retry-After`, capped at 30 seconds); deterministic errors such as 401 / 403 / 404 are recorded as failures immediately. API calls wait up to 30 seconds each; export progress polling is not retried and has a 120-second overall deadline. A failure writes one log line with the source link.
 
-The panel shows progress and a remaining-time estimate based on measured throughput. Hovering the log reveals a **Copy** button that stays visible whenever the log contains a failure, for reporting issues. **Start export** is pinned to the bottom of the panel; the middle section scrolls independently.
+The panel shows progress and a remaining-time estimate based on measured throughput. Hovering the log reveals a **Copy** button that stays visible whenever the log contains a failure, for reporting issues. The export button is pinned to the bottom of the panel; the middle section scrolls independently.
 
 ## Settings
 
-Under **More settings**. The defaults aim to **mirror the wiki onto disk as faithfully as possible**.
+Click **Settings** next to the format options.
 
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Save images too | **on** | Image links expire in about 24 hours; without this, images are gone within days |
 | Keep folder structure | **on** | The hierarchy is real information in the wiki; flattening loses it and makes same-named docs in different folders collide into `(2)` |
 | Save comments too | off | Most people only want the body; but discussion threads often hold conclusions the body lacks |
-| Number filenames | off | Clean `Title.md` by default; turn on to preserve the wiki's ordering |
+| Number filenames | off | Prefix filenames with `001-`, `002-`, etc. to preserve wiki order |
 | Prefix parent folder | off | Redundant while folder structure is on; only needed for flat exports that need disambiguating |
 | Add unique document ID to filename | **on** | Filenames look like `Title-doxcnAbC123.md` and match the image folder `assets/<id>/` directly |
 
@@ -116,7 +122,7 @@ So the `.mm` file is serialised in the frontend from the in-memory document mode
 ## Notes
 
 - **Exports run serially, 1.5 s apart.** Export is a queued job on Feishu's side and concurrency invites rate limiting. Allow a few minutes for a few dozen documents. The interval is a conservative estimate — the real threshold was not measured — and is currently a code constant, not a setting.
-- **Packing uses memory.** Everything is collected before zipping. Content is held as Blobs rather than in the JS heap, so batches of a few hundred MB are fine; there is no zip64, and exceeding ZIP32 limits (file count, size, offsets) reports an error instead of producing a corrupt archive. The zip uses STORE with no compression — docx / pdf / xlsx / png are already compressed.
+- **Packing uses memory.** Everything is collected before zipping. Content is held as Blobs rather than in the JS heap, so split large exports into smaller batches to limit memory use; there is no zip64, and exceeding ZIP32 limits (file count, size, offsets) reports an error instead of producing a corrupt archive. The zip uses STORE with no compression — docx / pdf / xlsx / png are already compressed.
 - A failed document does not stop the queue; it gets one log line, and a **Retry N failed** button appears afterwards.
 - The extension only uses the session already in your browser to call Feishu's own web endpoints. **Nothing is uploaded and there is no server.** The background script only forwards toolbar clicks, reads locale files, and reads original filenames for direct file links. See [`PRIVACY.md`](PRIVACY.md).
 - These are Feishu's internal endpoints, so a redesign can break them. Endpoint details and the measured type matrix are in [`docs/how-it-works.md`](docs/how-it-works.md) for comparison when fixing.
@@ -131,7 +137,7 @@ Since Chrome 138, injecting user scripts needs the separate **userScripts** perm
 node --test test.mjs
 ```
 
-Tests evaluate `extension/content.js` source directly; there is no build step and no second copy of the logic to drift. They cover format mapping, URL-list parsing, export-result filename normalisation, filename sanitising and ID suffixes, log copying, image and download retries, collision handling, tree flattening, space-root discovery, the hand-written zip container, drive-node normalisation, and consistency of the two locale files (key sets, placeholder counts, every key referenced by code or manifest exists, no hardcoded Chinese in the UI, store fields within Chrome's length limits). The i18n tests were mutation-tested: a key was deleted and a placeholder dropped on purpose to confirm they go red.
+Tests evaluate `extension/content.js` source directly; there is no build step and no second copy of the logic to drift. They cover format mapping, URL-list parsing, export-result filename normalisation, filename sanitising and ID suffixes, log copying, image and download retries, collision handling, tree flattening, space-root discovery, the hand-written zip container, drive-node normalisation, and consistency of the two locale files (key sets, placeholder counts, every key referenced by code or manifest exists, no hardcoded Chinese in the UI, store fields within Chrome's length limits).
 
 ```
 extension/
