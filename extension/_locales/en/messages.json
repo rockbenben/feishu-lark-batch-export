@@ -48,7 +48,7 @@
   "selectAllFiltered": { "message": "Select shown" },
   "recentHead":     { "message": "Select by edit time…" },
   "recentDays":     { "message": "Last $1 days" },
-  "recentTip":      { "message": "Select by last-modified date — useful for incremental backups" },
+  "recentTip":      { "message": "Replace the selection by edit date within the current results. Items outside the filter or without an edit date stay unchanged." },
   "recentNoTime":   { "message": "These items have no modified time (for example, URL lists), so date selection isn't available" },
 
   "formatLabel":    { "message": "Export as" },

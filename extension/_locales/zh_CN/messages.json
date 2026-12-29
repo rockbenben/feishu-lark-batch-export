@@ -48,7 +48,7 @@
   "selectAllFiltered": { "message": "全选筛选结果" },
   "recentHead":     { "message": "按修改时间勾选…" },
   "recentDays":     { "message": "$1 天内" },
-  "recentTip":      { "message": "按最后修改时间勾选，做增量备份用" },
+  "recentTip":      { "message": "按修改时间重新勾选筛选结果。筛选范围外和没有修改时间的文档保持原选择。" },
   "recentNoTime":   { "message": "这批文档没有修改时间（例如来自 URL 列表），无法按时间勾选" },
 
   "formatLabel":    { "message": "导出为" },

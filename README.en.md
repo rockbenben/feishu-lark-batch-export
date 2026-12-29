@@ -54,7 +54,7 @@ Notes on URL lists:
 
 ### 2. Check what to export
 
-After changing the source or replacing the TXT file, click **List documents**. You cannot export or retry the old list until you switch back to its source.
+After changing the source or replacing the TXT file, click **List documents**. Listing a new source clears the previous search. You cannot export or retry the old list until you switch back to its source.
 
 While searching, bulk selection and parent checkboxes affect only the filtered results. Previously selected documents outside the filter still export. The panel shows how many are hidden. Click **View selected** to review the full batch. In this view, unchecking a parent leaves its children selected. Return to the list to restore your search.
 
@@ -62,7 +62,7 @@ Checking a row with children **checks everything under it**; **Alt-click** affec
 
 Types that cannot be exported (mindnotes) are disabled and cannot be checked.
 
-**Select by edit time** checks everything changed in the last 7 / 30 / 90 days, which suits incremental backups.
+**Select by edit time** replaces the selection with documents changed in the last 7, 30 or 90 days. Documents outside the search results and those without a modification date keep their previous selection.
 
 ### 3. Pick a format and export
 

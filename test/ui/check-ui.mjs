@@ -353,6 +353,7 @@ try {
     emptyShown: !document.getElementById('fbe-empty').hidden,
     text: document.getElementById('fbe-empty').textContent }))()`);
   check('无匹配时给出空态提示', sNone.emptyShown && sNone.text.length > 0, `"${sNone.text}"`);
+  check('没有匹配项时禁用按时间勾选', await evalJS(`document.getElementById('fbe-since').disabled`));
   await evalJS(`(() => { const q=document.getElementById('fbe-q'); q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
   const resetLabel = await evalJS(`document.getElementById('fbe-all-label').textContent`);
   check('清空筛选后「全选」标签恢复', resetLabel === ZH.selectAll.message, `"${resetLabel}"`);
@@ -360,6 +361,35 @@ try {
   // 日志首行不该带换行（logHasLines 的回归点）
   const sLog = await treeState();
   check('日志首字符不是换行', sLog.logFirst !== 10, `首字符码=${sLog.logFirst}（10 即换行）`);
+
+  check('按修改时间仅更新筛选结果，保留隐藏行原有的勾选与未选状态', await evalJS(`(() => {
+    const boxes = [...document.querySelectorAll('${CB}')];
+    const byTitle = title => boxes.find(box => box.getAttribute('aria-label') === title);
+    const meeting = byTitle('会议纪要归档');
+    const file = byTitle('原型.fig');
+    file.click();
+    meeting.click();
+    const query = document.getElementById('fbe-q');
+    query.value = '会议';
+    query.dispatchEvent(new Event('input'));
+    const since = document.getElementById('fbe-since');
+    since.value = '7';
+    since.dispatchEvent(new Event('change'));
+    const ok = meeting.checked && !file.checked && byTitle('旧版登录说明（停用）').checked;
+    document.getElementById('fbe-q-clear').click();
+    return ok;
+  })()`));
+  await evalJS(`document.getElementById('fbe-count').click();
+    document.querySelector('#fbe-tree input[aria-label="增长实验"]').focus()`);
+  await pressKey(' ', 32);
+  check('仅看已选时取消父文档不会误删子文档，焦点移到下一项', await evalJS(`
+    document.activeElement.getAttribute('aria-label') === '需求池' && document.activeElement.checked
+    && !document.querySelector('#fbe-tree input[aria-label="增长实验"]').checked`));
+  await evalJS(`document.getElementById('fbe-all').click()`);
+  check('清空复核列表后可用键盘返回', await evalJS(`document.activeElement.id === 'fbe-count'
+    && document.getElementById('fbe-start').disabled && document.getElementById('fbe-empty').checkVisibility()`));
+  await pressKey('Enter', 13);
+  check('退出空复核列表后恢复搜索焦点', await evalJS(`document.activeElement.id === 'fbe-q'`));
 
   // 重新扫描：checkbox 缓存必须作废，否则级联会写到已脱离文档的旧节点上，
   // 表现为「点了没反应」——所以判据是「级联后当前 DOM 上的后代真的被勾上了」，
@@ -473,11 +503,13 @@ try {
   // 在知识库页列出「我的云空间」，收起再打开：下拉必须仍指向云空间。
   check('停止后解锁配置', await evalJS(`!document.getElementById('fbe-src').disabled
     && !document.querySelector('.fbe-seg-btn').disabled && !document.getElementById('fbe-settings-btn').disabled`));
-  // 只按 URL 猜来源会写回「当前知识库」，和树里的内容对不上。
   await evalJS(`(() => {
+    const q = document.getElementById('fbe-q');
+    q.value = '登录'; q.dispatchEvent(new Event('input'));
     const s=document.getElementById('fbe-src'); s.value='drive';
     s.dispatchEvent(new Event('change',{bubbles:true}));
     document.getElementById('fbe-scan').click();
+    setSelect(document.getElementById('fbe-lang'), 'zh_CN');
     return true;
   })()`);
   for (let i = 0; i < 150; i++) {
@@ -486,6 +518,11 @@ try {
     if (ok) break;
     await new Promise((r) => setTimeout(r, 200));
   }
+  check('扫描新来源时换语言，列表完成后可见且不继承旧搜索', await evalJS(`
+    document.getElementById('fbe-src').value === 'drive'
+    && document.getElementById('fbe-q').value === ''
+    && document.getElementById('fbe-tree').checkVisibility()
+    && document.querySelector('#fbe-tree .fbe-name').innerText === '我的文档'`));
   await evalJS(`window.__panelToggle()`); // 收起
   await evalJS(`window.__panelToggle()`); // 再打开
   await new Promise((r) => setTimeout(r, 300));
@@ -497,35 +534,32 @@ try {
     reopened.src === 'drive' && reopened.first === '我的文档',
     `src=${reopened.src} first="${reopened.first}"`);
 
-  // 只切到 URL 模式、还没列出时，重开/换语言都不能让来源说 URL、树却是云空间
+  const urlPending = () => evalJS(`
+    document.getElementById('fbe-src').value === 'urls'
+    && document.getElementById('fbe-url-choose').checkVisibility()
+    && !document.getElementById('fbe-tree').checkVisibility()
+    && document.getElementById('fbe-start').disabled`);
   await evalJS(`(() => {
+    document.getElementById('fbe-all').click();
     const s=document.getElementById('fbe-src'); s.value='urls';
     s.dispatchEvent(new Event('change',{bubbles:true})); return true;
   })()`);
   await evalJS(`window.__panelToggle()`);
   await evalJS(`window.__panelToggle()`);
   await new Promise((r) => setTimeout(r, 300));
-  const urlReopen = await evalJS(`({
-    src: document.getElementById('fbe-src').value,
-    first: (document.querySelector('#fbe-tree .fbe-name')||{}).textContent,
-  })`);
-  check('切到 URL 模式但未列出时，重开仍显示列表真实来源',
-    urlReopen.src === 'drive' && urlReopen.first === '我的文档',
-    `src=${urlReopen.src} first="${urlReopen.first}"`);
-
-  await evalJS(`(() => {
-    const s=document.getElementById('fbe-src'); s.value='urls';
-    s.dispatchEvent(new Event('change',{bubbles:true})); return true;
+  check('切到 URL 模式后重开，保留新来源且不能导出旧列表', await urlPending());
+  await evalJS(`(async () => {
+    const lang = document.getElementById('fbe-lang');
+    setSelect(lang, 'en');
+    await waitFor(() => !lang.isConnected);
   })()`);
-  await evalJS(`(() => { const l=document.getElementById('fbe-lang'); l.value='en'; l.dispatchEvent(new Event('change',{bubbles:true})); return true })()`);
-  await new Promise((r) => setTimeout(r, 800));
-  const urlLang = await evalJS(`({
-    src: document.getElementById('fbe-src').value,
-    first: (document.querySelector('#fbe-tree .fbe-name')||{}).textContent,
-  })`);
-  check('切到 URL 模式后换语言，来源仍跟随列表',
-    urlLang.src === 'drive' && urlLang.first === '我的文档',
-    `src=${urlLang.src} first="${urlLang.first}"`);
+  check('切到 URL 模式后换语言，保留新来源且不能导出旧列表', await urlPending());
+  check('切回云空间恢复列表和勾选', await evalJS(`(() => {
+    setSelect(document.getElementById('fbe-src'), 'drive');
+    return document.getElementById('fbe-tree').checkVisibility()
+      && !document.getElementById('fbe-start').disabled
+      && document.getElementById('fbe-all').checked;
+  })()`));
 
   // SPA 导航到不会自动重列的页面（云空间首页）：来源继续跟随可见树
   await openFixture('st=listed&lang=zh_CN');
@@ -680,6 +714,34 @@ try {
     scanAfterLang.scanDisabled && scanAfterLang.startDisabled && scanAfterLang.qDisabled
       && scanAfterLang.emptyVisible && scanAfterLang.emptyText.length > 0,
     `scan.disabled=${scanAfterLang.scanDisabled} start.disabled=${scanAfterLang.startDisabled} q.disabled=${scanAfterLang.qDisabled} empty="${scanAfterLang.emptyText}"`);
+
+  await openFixture('st=main&lang=zh_CN');
+  await evalJS(`document.getElementById('fbe-start').focus()`);
+  await pressKey('Enter', 13);
+  await pressKey('Escape', 27);
+  check('键盘开始导出后直接按 Esc 就能收起', await evalJS(`
+    document.getElementById('fbe-panel').hidden && document.activeElement.id === 'fbe-fab'`));
+  const partial = await evalJS(`(async () => {
+    const log = document.getElementById('fbe-log');
+    await waitFor(() => log.textContent.includes('wikD1.md'), 10000);
+    const fab = document.getElementById('fbe-fab');
+    const percent = fab.innerText;
+    if (document.getElementById('fbe-panel').hidden) fab.click();
+    URL.createObjectURL = () => { throw new Error('fixture download failure'); };
+    const stop = document.getElementById('fbe-stop');
+    stop.click();
+    await waitFor(() => stop.hidden, 5000);
+    return {
+      percent,
+      progress: document.getElementById('fbe-progress-text').innerText,
+      selected: document.querySelectorAll('#fbe-tree input:checked').length,
+      failed: log.textContent.includes('fixture download failure'),
+    };
+  })()`);
+  check('文档间隔内悬浮按钮和停止读数都计入第一篇',
+    parseInt(partial?.percent, 10) > 0 && partial.progress.startsWith('1 / 6'), JSON.stringify(partial));
+  check('停止后触发下载失败仍保留全部勾选',
+    partial?.failed && partial.selected === 6, JSON.stringify(partial));
 
   // 导出中换语言：进度和「停止」不能消失（后台还在跑）
   await openFixture('st=main&freeze=1&lang=zh_CN');

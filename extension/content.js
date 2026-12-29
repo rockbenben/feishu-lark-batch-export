@@ -1301,24 +1301,29 @@
   }
 
   function sourceChanged() {
-    if (!rows.length || running || scanning) return false;
-    const src = $('fbe-src').value;
-    if (src !== listedSource) return true;
-    if (src === 'urls') return selectedUrlFile !== listedUrlFile;
-    return src !== 'drive' && listedFor !== location.pathname;
+    return rows.length > 0 && !running && !scanning && !matchesList($('fbe-src').value);
+  }
+
+  function matchesList(src) {
+    if (src !== listedSource) return false;
+    if (src === 'urls') return selectedUrlFile === listedUrlFile;
+    return src === 'drive' || listedFor === location.pathname;
   }
 
   function syncTally() {
     const boxes = checkboxes();
     const treeLines = $('fbe-tree').children;
     let n = 0, live = 0, hidden = 0, visible = 0;
+    let hasEditTime = false;
     for (let i = 0; i < boxes.length; i++) {
       const box = boxes[i];
       if (box.disabled) continue;
       live++;
       if (box.checked) n++;
-      if (!treeLines[i].hidden) visible++;
-      else if (box.checked) hidden++;
+      if (!treeLines[i].hidden) {
+        visible++;
+        if (!hasEditTime && editTime(rows[i].node) > 0) hasEditTime = true;
+      } else if (box.checked) hidden++;
     }
     const count = $('fbe-count');
     count.textContent = rows.length && !scanning ? t('selectedCount', n, live) : '';
@@ -1335,6 +1340,9 @@
     all.disabled = running || scanning || visible === 0;
     all.checked = visible > 0 && shown === visible;
     all.indeterminate = shown > 0 && shown < visible;
+    const since = $('fbe-since');
+    since.disabled = running || scanning || !hasEditTime;
+    since.title = visible && !hasEditTime ? t('recentNoTime') : t('recentTip');
     return n;
   }
 
@@ -1381,11 +1389,6 @@
     // 列出来了，重心才移到「开始导出」。任何时刻只有一个显眼的下一步。
     scanBtn.classList.toggle('fbe-btn--go', (!rows.length || stale) && !running && !scanning);
     scanBtn.classList.toggle('fbe-btn--subtle', rows.length > 0 && !stale);
-    // URL 列表没有修改时间（editTime=0），按时间勾选只会清空已有选择、勾中 0 篇。
-    // 与其让用户白点一次再猜为什么全没了，不如直接禁用并说明。
-    const hasEditTime = rows.some((row) => editTime(row.node) > 0);
-    $('fbe-since').disabled = rows.length === 0 || scanning || running || !hasEditTime;
-    $('fbe-since').title = rows.length && !hasEditTime ? t('recentNoTime') : t('recentTip');
     if ($('fbe-more') && $('fbe-more').open) updatePreview();
   }
 
@@ -1410,8 +1413,7 @@
     if (src === 'wiki'
       && /\/wiki\//.test(location.pathname)
       && !wikiTokenFromPath(location.pathname)) return t('emptyWikiHome');
-    if (listedEmpty && src === listedSource
-      && listedFor === (src === 'urls' ? 'urls' : location.pathname)) return t('emptyNoDocs');
+    if (listedEmpty && matchesList(src)) return t('emptyNoDocs');
     return t('emptyInvite');
   }
 
@@ -1619,9 +1621,13 @@
     if (!days) return;
     const cutoff = Date.now() / 1000 - days * 86400;
     const boxes = checkboxes();
+    const lines = $('fbe-tree').children;
     let hit = 0;
     rows.forEach((row, i) => {
-      boxes[i].checked = !boxes[i].disabled && editTime(row.node) >= cutoff;
+      if (boxes[i].disabled || lines[i].hidden) return;
+      const modified = editTime(row.node);
+      if (!(modified > 0)) return;
+      boxes[i].checked = modified >= cutoff;
       if (boxes[i].checked) hit++;
     });
     refreshMarks();
@@ -1802,6 +1808,7 @@
         log(t('srcAutoSwitched', name));
       }
       const scanPath = location.pathname;
+      if (!matchesList(src)) $('fbe-q').value = '';
       let items;
       if (src === 'urls') {
         if (!selectedUrlFile) throw new Error(t('errNoUrlFile'));
@@ -1855,12 +1862,14 @@
     } else {
       setProgress(items.length, items.length, Date.now() - startedAt);
     }
+    const restoreFocus = document.activeElement === $('fbe-stop');
     $('fbe-stop').hidden = true;
     $('fbe-start').hidden = false;
     $('fbe-scan').disabled = false;
     $('fbe-retry').hidden = failed.length === 0;
     $('fbe-retry').textContent = t('btnRetry', failed.length); // 说清楚要重试几篇
     refreshCount();
+    if (restoreFocus) (failed.length ? $('fbe-retry') : $('fbe-start')).focus();
   }
 
   async function run(items, startedAt = Date.now()) {
@@ -1870,6 +1879,7 @@
     failed = [];
     if ($('fbe-more')) $('fbe-more').open = false;
     // 运行中主行只留一个能按的：不可点的幽灵主键不该占住屏幕最重的位置
+    const moveFocus = document.activeElement === $('fbe-start') || document.activeElement === $('fbe-retry');
     $('fbe-start').hidden = true;
     $('fbe-stop').hidden = false;
     $('fbe-stop').disabled = false;
@@ -1878,6 +1888,7 @@
     $('fbe-progress').classList.add('is-running');
     $('fbe-log-details').open = true;
     refreshCount();
+    if (moveFocus) $('fbe-stop').focus();
 
     const want = $('fbe-fmt').value;
     // 图片本地化跟格式选择解耦：只要这一篇最终产出的是 md 就抓图，
@@ -1897,10 +1908,10 @@
     const files = [];   // {path, blob, crc, size}
     const done = new Set();
 
+    setProgress(0, items.length, 0);
     for (let i = 0; i < items.length; i++) {
       if (stopped) { log(t('stopped')); break; }
       const { node, path } = items[i];
-      setProgress(i, items.length, Date.now() - startedAt);
       try {
         const fmt = pickFormat(node.obj_type, want);
         if (!fmt) {
@@ -1957,22 +1968,14 @@
         failed.push(items[i]);
         log(appendSourceUrl(t('itemFailed', node.title, e.message), node.source_url));
       }
+      if (i + 1 === items.length) break;
+      setProgress(i + 1, items.length, Date.now() - startedAt);
       try {
         await interruptibleWait(1500); // 导出是服务端排队任务，别并发压它
       } catch (e) {
         if (e && e.cancelled && stopped) { log(t('stopped')); break; }
         throw e;
       }
-    }
-
-    // 停止后把已完成的条目取消勾选：树里的勾选是「下一次会导出什么」，
-    // 不取消的话再点开始会把刚导过的一批原样重做，用户还以为是在续传。
-    if (stopped && done.size) {
-      const boxes = checkboxes();
-      rows.forEach((row, i) => {
-        if (done.has(row) && boxes[i]) boxes[i].checked = false;
-      });
-      refreshMarks();
     }
 
     if (files.length === 1) {
@@ -1990,6 +1993,14 @@
       else log(t('doneZip', files.length, formatSize(zip.size)));
     } else {
       log(t('doneNothing'));
+    }
+    // 部分导出也要等打包和触发下载成功后再取消勾选。
+    if (stopped && done.size) {
+      const boxes = checkboxes();
+      rows.forEach((row, i) => {
+        if (done.has(row) && boxes[i]) boxes[i].checked = false;
+      });
+      refreshMarks();
     }
     if (failed.length) log(t('summaryFailed', failed.length));
     return files.length;
@@ -2145,36 +2156,19 @@
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved)); } catch {}
     }
     panel.hidden = false;
-    // 站内跳转不重载脚本，打开时重算一次，来源才真的「跟着页面走」。
-    // 但如果当前页面上已经列出了一批文档，下拉必须改成那批文档的真实来源：
-    // 在知识库页列「我的云空间」、收起再打开时，不能显示成「当前知识库」；
-    // 切到 URL 模式但还没列出时收起再打开，也不能让下拉说 URL、树里是旧来源。
     const currentSrc = $('fbe-src').value;
     const pathSrc = sourceForPath(location.pathname);
     // 页面本身值不值得自动重列：知识库文档页/文件夹页明确，首页和云空间首页不明确。
     const pageConcrete = pathSrc === 'folder'
       || (pathSrc === 'wiki' && !!wikiTokenFromPath(location.pathname));
-    // URL 列表的 listedFor 是 'urls'（不跟页面路径）；它同样应该锁住真实来源。
-    const hasListed = (rows.length || listedEmpty) && listedSource
-      && (listedFor === 'urls' || listedFor === location.pathname);
-    let src;
-    if (running || scanning) {
-      src = currentSrc;
-    } else if (hasListed) {
-      src = listedSource;
-    } else if (rows.length && listedSource && (currentSrc === 'urls' || !pageConcrete)) {
-      // 列表来自别的页面，而当前页面不会（或因 URL 模式不会）自动重列：
-      // 保留下拉跟可见树一致，别让「我的云空间」下挂着知识库的树。
-      src = listedSource;
-    } else {
-      src = currentSrc === 'urls' ? 'urls' : pathSrc;
-    }
-    $('fbe-src').value = src;
+    // 改了来源还没列出时保留下拉选择，旧列表继续由 sourceChanged 隔离。
+    const hasList = rows.length > 0 || listedEmpty;
+    const pending = hasList && currentSrc !== listedSource;
+    const followPage = !running && !scanning && !pending && currentSrc !== 'urls'
+      && (!hasList || (pageConcrete && listedFor !== location.pathname));
+    if (followPage) $('fbe-src').value = pathSrc;
     updateSourceControls();
-    // 只有当前页面本身是知识库文档/文件夹、且下拉确实指向本页来源时才自动重列；
-    // 否则树来自别的页面时会被误扫成当前页的文件夹/知识库。
-    const concrete = pageConcrete && src === pathSrc;
-    if (concrete && !running && !scanning && listedFor !== location.pathname) scan();
+    if (followPage && pageConcrete) scan();
     panel.focus({ preventScroll: true });
   }
 
@@ -2468,6 +2462,7 @@
     $('fbe-start').onclick = () => runSafely(checkboxes().flatMap((c, i) => (c.checked ? [rows[i]] : [])));
     $('fbe-stop').onclick = () => {
       stopped = true;
+      if (document.activeElement === $('fbe-stop')) $('fbe-panel').focus({ preventScroll: true });
       $('fbe-stop').disabled = true;
       activeRequests.abortAll();
     };
@@ -2498,12 +2493,7 @@
     const logOpen = $('fbe-log-details')?.open || false;
     const checkedBefore = checkboxes().map((c) => c.checked);
     const query = $('fbe-q') ? $('fbe-q').value : '';
-    const currentSource = $('fbe-src') ? $('fbe-src').value : sourceForPath(location.pathname);
-    // 重建也要跟可见列表的真实来源走；只跟当前下拉走会保留一个未列出的 URL 模式，
-    // 树里却是上一次列出的云空间/知识库内容。
-    const hasListed = (rows.length || listedEmpty) && listedSource
-      && (listedFor === 'urls' || listedFor === location.pathname);
-    const source = hasListed ? listedSource : currentSource;
+    const source = $('fbe-src').value;
     // 换语言时新面板默认是空闲态：运行中的「停止」、进度条、以及结束后的
     // 重试按钮都会消失。后台的活儿和已经跑完的结果都还在，界面不能假装没有。
     const progressBefore = !$('fbe-progress').hidden
