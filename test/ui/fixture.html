@@ -34,6 +34,7 @@
 // ───────────────────────── 夹具本体（先于 content.js 装好桩） ─────────────────────────
 const QS = new URLSearchParams(location.search);
 const ST = QS.get('st') || 'fab';
+const SHOT = ['main', 'settings', 'running'].includes(QS.get('shot')) ? QS.get('shot') : '';
 const LANG = QS.get('lang') === 'en' ? 'en' : 'zh_CN';
 const SLOW = QS.get('slow') === '1';
 const FROZEN = QS.get('freeze') === '1'; // 第 3 个导出请求永不返回：把面板钉死在运行中
@@ -74,6 +75,21 @@ const WIKI_NODE = {
   W1: wn('W1', 99, '白板画布', false, 60),
   E1: wn('E1', 4, '临时目录（先占位）', true, 10),
 };
+if (SHOT) {
+  Object.assign(WIKI_NODE.W1, { obj_type: 3, title: '项目预算' });
+  WIKI_NODE.E1.title = '设计归档';
+  WIKI_NODE.D2.title = '登录页调研记录';
+  WIKI_NODE.L1.title = '季度增长策略与复盘';
+  if (LANG === 'en') {
+    const titles = {
+      F1:'Product Design', D1:'Sign-in redesign v2', D2:'Sign-in research notes',
+      FF:'Growth experiments', B1:'Feature backlog', A1:'Prototype.fig',
+      L1:'Quarterly growth review', D3:'Meeting notes',
+      M1:'Product map', W1:'Project budget', E1:'Design archive'
+    };
+    for (const [key, title] of Object.entries(titles)) WIKI_NODE[key].title = title;
+  }
+}
 const WIKI_CHILDREN = {
   VROOT: [WIKI_NODE.F1, WIKI_NODE.D3, WIKI_NODE.M1, WIKI_NODE.W1, WIKI_NODE.E1],
   wikF1: [WIKI_NODE.D1, WIKI_NODE.D2, WIKI_NODE.FF, WIKI_NODE.L1],
@@ -296,6 +312,18 @@ async function drive() {
 
   await waitFor(listed, 30000, 'tree rendered');
   if (ST === 'listed' || ST === 'folder-listed') return;
+  if (ST === 'main' && SHOT) {
+    for (const key of ['D1', 'FF', 'L1', 'D3']) {
+      [...$('fbe-tree').querySelectorAll('.fbe-name')].find(el => el.textContent === WIKI_NODE[key].title).click();
+    }
+    if (SHOT === 'settings') $('fbe-settings-btn').click();
+    if (SHOT === 'running') {
+      $('fbe-start').click();
+      await waitFor(() => $('fbe-progress-text').textContent.startsWith('2 / '), 30000, 'asset run reached two exports');
+    }
+    document.activeElement.blur();
+    return;
+  }
   if (ST === 'main') {
     // 资产图构图：勾几篇 + 级联出半选，思维笔记 dead 行在列
     const want = ['登录页改版方案 v2', '旧版登录说明（停用）', '增长实验', '会议纪要归档'];
@@ -343,7 +371,7 @@ async function drive() {
     document.head.append(s);
   });
   await waitFor(() => $('fbe-fab') || $('fbe-panel'), 8000, 'content boot');
-  await drive().then(() => { window.__ready = true; }, (e) => { window.__ready = 'ERR:' + e.message; console.error(e); });
+  await drive().then(() => { window.__ready = true; if (SHOT) $('fbe-panel').dataset.fixtureReady = 'true'; }, (e) => { window.__ready = 'ERR:' + e.message; console.error(e); });
 })();
 </script>
 </body>

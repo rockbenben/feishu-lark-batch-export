@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<title>飞书 / Lark 批量导出</title>
+<title>飞书 / Lark 文档批量导出</title>
 <style>
   * { box-sizing: border-box }
   body {
     --mint: #59e3c4;
-    margin: 0; width: 1200px; height: 630px; position: relative; overflow: hidden;
+    margin: 0; width: 1280px; height: 640px; position: relative; overflow: hidden;
     background: radial-gradient(ellipse at 92% 30%, #1c4c4e, transparent 60%),
                 linear-gradient(120deg, #101c22, #142933);
-    color: #f6fafc; font-family: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #f6fafc;
+    font-family: "HarmonyOS Sans SC", "HarmonyOS Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   }
   body::before {
     content: ""; position: absolute; inset: 0;
@@ -17,62 +18,25 @@
     mask-image: linear-gradient(90deg, transparent 32%, black 80%);
   }
   header, footer, main { position: absolute; left: 76px }
-  header { top: 58px; display: flex; align-items: center; gap: 17px; font-size: 22px; font-weight: 600 }
-  header img { width: 62px; height: 62px; border-radius: 15px; box-shadow: 0 0 0 1px #b8fff031, 0 8px 20px #06101560 }
-  main { top: 49%; transform: translateY(-50%); width: 550px }
-  h1 { font-size: 78px; line-height: 1.23; letter-spacing: -.025em; margin: 0; font-weight: 700 }
-  strong { display: block; color: var(--mint) }
-  p { margin: 24px 0 0; font-size: 23px; line-height: 1.7; color: #c3d3d9 }
-  footer { bottom: 60px; display: flex; align-items: center; gap: 15px; color: #b8ccd4; font-size: 19px }
+  header { top: 52px; display: flex; align-items: center; gap: 15px; font-size: 22px; font-weight: 500 }
+  header img { width: 58px; height: 58px; border-radius: 14px; box-shadow: 0 0 0 1px #b8fff031, 0 8px 20px #06101560 }
+  main { top: 49%; transform: translateY(-50%); width: 565px }
+  h1 { font-size: 80px; line-height: 1.18; letter-spacing: -.025em; margin: 0; font-weight: 700 }
+  h1 strong { display: block; color: var(--mint); font-weight: 900 }
+  p { margin: 26px 0 0; font-size: 25px; line-height: 1.6; font-weight: 500; color: #c3d3d9 }
+  footer { bottom: 62px; display: flex; align-items: center; gap: 15px; color: #b8ccd4; font-size: 20px; font-weight: 500 }
   footer::before { content: ""; width: 40px; height: 3px; background: var(--mint) }
   .panel {
-    position: absolute; width: 480px; right: 76px; top: 64px; border-radius: 14px;
-    box-shadow: 0 0 0 1px #b7eee84d, 0 25px 64px #02141aa3;
+    position: absolute; width: 548px; height: auto; right: 64px; top: 50%; transform: translateY(-50%);
+    border-radius: 13px; outline: 1px solid #b7eee84d;
+    box-shadow: 0 25px 64px #02141aa3;
   }
-  .store { width: 1280px; height: 800px }
-  .store header { top: 80px }
-  .store main { top: 50%; width: 580px }
-  .store h1 { font-size: 63px; line-height: 1.29 }
-  .store p { max-width: 520px; margin-top: 32px; font-size: 24px; text-wrap: balance }
-  .store:lang(en) h1 { font-size: 59px; line-height: 1.14; letter-spacing: -.035em }
-  .store:lang(en) p { line-height: 1.55; font-size: 23px }
-  .store .panel { width: 456px; right: 100px; top: 0; bottom: 0; margin-block: auto; border-radius: 12px }
-  .store footer { bottom: 82px; font-size: 16px; font-variant-numeric: tabular-nums; letter-spacing: .08em }
-  .store footer::before { display: none }
-  footer i { width: 48px; height: 4px; border-radius: 2px; background: #486169 }
-  footer .active { background: var(--mint) }
 </style>
-<header><img src="../extension/icons/icon-128.png" alt=""> <span>飞书 / Lark · Chrome 扩展</span></header>
+<header><img src="../extension/icons/icon-128.png" alt=""> <span>开源 Chrome 扩展</span></header>
 <main>
-  <h1>飞书云文档<strong>批量导出</strong></h1>
-  <p>勾选多篇文档，按原目录打包下载。</p>
+  <h1>飞书 / Lark<strong>文档批量导出</strong></h1>
+  <p>勾选文件夹或文档，一次打包下载。<br>保留原目录结构与 Markdown 配图。</p>
 </main>
-<footer>Markdown　·　Word　·　PDF</footer>
-<img class="panel" src="panel.png" alt="批量导出面板">
-<script>
-  const query = new URLSearchParams(location.search);
-  const slide = Number(query.get('slide'));
-  if (slide) {
-    const en = query.get('lang') === 'en';
-    const slides = en ? [
-      ['Select documents', 'in one place', 'Pick a folder or individual documents. Review your selection before exporting.'],
-      ['Keep folders', 'and images', 'Save images with Markdown files and preview the download path.'],
-      ['Track progress', 'as you export', 'Check the estimated time remaining and retry failed documents after the batch finishes.'],
-    ] : [
-      ['勾选目录或文档', '一次导出多篇', '点击目录名选中整组文档。\n导出前点「仅看已选」复核清单。'],
-      ['保留目录结构', '图片一起保存', '导出 Markdown 时可将图片存到本地。\n下载前还能预览文件路径。'],
-      ['随时查看进度', '失败项单独重试', '导出时查看剩余时间和逐篇日志。\n完成后，可以只重试失败的文档。'],
-    ];
-    document.documentElement.lang = en ? 'en' : 'zh-CN';
-    document.body.className = 'store';
-    document.querySelector('header span').textContent = en ? 'Feishu / Lark Batch Export' : '飞书 / Lark 批量导出';
-    const [title, accent, description] = slides[slide - 1];
-    document.querySelector('h1').firstChild.data = title;
-    document.querySelector('strong').textContent = accent;
-    document.querySelector('p').innerText = description;
-    const footer = document.querySelector('footer');
-    footer.textContent = '0' + slide + ' / 03';
-    slides.forEach((_, i) => footer.appendChild(document.createElement('i')).classList.toggle('active', i === slide - 1));
-  }
-</script>
+<footer>Markdown · Word · PDF · XLSX</footer>
+<img class="panel" src="social-panel.png" alt="批量导出面板">
 </html>

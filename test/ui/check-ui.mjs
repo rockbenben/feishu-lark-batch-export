@@ -33,6 +33,8 @@ function resolveFile(urlPath) {
   }
   if (p === '/healthz') return null; // 让 server.listen 之前的探活有明确回包
   if (p.startsWith('/extension/')) return path.join(ROOT, p);
+  if (p === '/assets/store-card.html' || /^\/assets\/panel(?:-en)?\.png$/.test(p)
+      || /^\/design-preview\/panel-(main|settings|running)-(zh_CN|en)\.png$/.test(p)) return path.join(ROOT, p);
   return null;
 }
 
@@ -51,6 +53,13 @@ const server = http.createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const PORT = server.address().port;
 const BASE = `http://127.0.0.1:${PORT}`;
+if (process.argv.includes('--serve-fixture')) {
+  console.log('Fixture: ' + BASE + '/wiki/TESTTOKEN?st=main&shot=main&lang=zh_CN');
+  // Keep the existing mock-only loopback server alive for HTML Shot; Ctrl+C stops it.
+  await new Promise(resolve => process.once('SIGINT', resolve));
+  server.close();
+  process.exit(0);
+}
 
 // ───────────────────────── 找 Chrome ─────────────────────────
 function findChrome() {
@@ -181,17 +190,6 @@ async function openFixture(query, page = '/wiki/TESTTOKEN') {
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error('夹具就绪超时');
-}
-
-if (process.argv.includes('--render-assets')) {
-  try {
-    const { renderAssets } = await import('../../assets/render.mjs');
-    await renderAssets({ S, openFixture, evalJS });
-  } finally {
-    ws.close();
-    cleanup();
-  }
-  process.exit(0);
 }
 
 const CB = '#fbe-tree input[type=checkbox]';
@@ -1025,6 +1023,26 @@ try {
   await evalJS(`document.getElementById('fbe-settings-btn').click()`);
   await new Promise((r) => setTimeout(r, 150));
   await checkOverflow('英文设置视图');
+
+  // The source, filter, selection, and export controls must stay reachable in narrow browser windows.
+  for (const lang of ['zh_CN', 'en']) {
+    for (const [width, height] of [[360, 640], [320, 720]]) {
+      await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await openFixture('st=listed&lang=' + lang);
+      const label = lang + ' ' + width + '×' + height;
+      await checkOverflow(label + ' 主视图');
+      const usable = await evalJS(`(() => {
+        const visible = id => { const el = document.getElementById(id); const r = el.getBoundingClientRect();
+          return el.checkVisibility() && r.left >= 0 && r.right <= innerWidth && r.width > 0; };
+        return ['fbe-src', 'fbe-scan', 'fbe-q', 'fbe-since', 'fbe-count', 'fbe-start'].every(visible);
+      })()`);
+      check(label + ' 来源、筛选、复核和导出入口都可见', usable);
+      await evalJS("document.getElementById('fbe-settings-btn').click()");
+      await checkOverflow(label + ' 设置视图');
+      await evalJS("document.getElementById('fbe-settings-back').click()");
+    }
+  }
+  await S('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
   await openFixture('st=listed&lang=zh_CN');
   await S('Emulation.setDeviceMetricsOverride', { width: 950, height: 500, deviceScaleFactor: 1, mobile: false });

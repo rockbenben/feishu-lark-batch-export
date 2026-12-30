@@ -2241,19 +2241,21 @@
           <p id="fbe-source-notice" role="status" hidden>${t('sourceChanged')}</p>
           <div class="fbe-tree-card">
             <div class="fbe-tree-head">
-              <div class="fbe-search-wrap">
-                <span class="fbe-search-ico">${ICO_SEARCH}</span>
-                <input type="search" id="fbe-q" placeholder="${t('filterPlaceholder')}" aria-label="${t('filterPlaceholder')}">
-                <button type="button" id="fbe-q-clear" class="fbe-q-clear" title="${t('clearFilter')}" aria-label="${t('clearFilter')}" hidden>${ICO_CLEAR}</button>
-              </div>
-              <div class="fbe-tally-bar">
-                <label class="fbe-check"><input type="checkbox" id="fbe-all"><span id="fbe-all-label">${t('selectAll')}</span></label>
+              <div class="fbe-filter-bar">
+                <div class="fbe-search-wrap">
+                  <span class="fbe-search-ico">${ICO_SEARCH}</span>
+                  <input type="search" id="fbe-q" placeholder="${t('filterPlaceholder')}" aria-label="${t('filterPlaceholder')}">
+                  <button type="button" id="fbe-q-clear" class="fbe-q-clear" title="${t('clearFilter')}" aria-label="${t('clearFilter')}" hidden>${ICO_CLEAR}</button>
+                </div>
                 <select id="fbe-since" title="${t('recentTip')}" aria-label="${t('recentHead')}">
                   <option value="0">${t('recentHead')}</option>
                   <option value="7">${t('recentDays', 7)}</option>
                   <option value="30">${t('recentDays', 30)}</option>
                   <option value="90">${t('recentDays', 90)}</option>
                 </select>
+              </div>
+              <div class="fbe-tally-bar">
+                <label class="fbe-check"><input type="checkbox" id="fbe-all"><span id="fbe-all-label">${t('selectAll')}</span></label>
                 <button type="button" id="fbe-count" aria-pressed="false" aria-controls="fbe-tree"></button>
               </div>
               <div id="fbe-hidden-count" role="status" hidden></div>

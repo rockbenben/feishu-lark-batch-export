@@ -149,19 +149,9 @@ extension/
 └── icons/icon-{16,32,48,128}.png
 ```
 
-This folder is the release package: CI zips it as-is with nothing excluded. Design sources (icon, social card) live in `assets/`.
+This folder is the release package: CI zips it as-is with nothing excluded.
 
 UI strings use Chrome's native `chrome.i18n`, so the extension name, description, and store listing are localised together. Adding a language is one more folder under `_locales/`; missing keys or mismatched placeholders fail the tests.
-
-### Visual assets
-
-Run this command from the repository root with Node.js 22+ and Chrome. It regenerates all four extension icons, both README screenshots, the [social card](assets/social-card.png) and six [store screenshots](docs/store-listing.md). The screenshots use the extension with local sample data.
-
-```bash
-node test/ui/check-ui.mjs --render-assets
-```
-
-The icon pairs a document tree with a mint download arrow on an ink background. Keep the small version in `assets/icon.source.html` and the inline `BRAND_SVG` in `extension/content.js` in sync. The floating button and panel header use this simplified version. Edit `assets/social-card.html` for the social and store layouts.
 
 ## About the 365 Open Source Plan
 

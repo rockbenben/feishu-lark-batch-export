@@ -16,7 +16,23 @@
 
 ## 屏幕截图
 
-`assets/` 下有中英文商店截图各三张，尺寸均为 1280×800。在仓库根目录运行 `node test/ui/check-ui.mjs --render-assets` 可从当前扩展重新生成。
+`assets/` 下有中英文商店截图各三张，尺寸均为 1280×800。现有商店图对应当前已发布版本，保留原版式；界面改版后，待正式发布再按原模板更新实际截图。
+
+### 使用 HTML Shot 更新素材
+
+仓库根目录下，将 `HTML_SHOT` 设为已安装的 HTML Shot skill 目录。无需仓库专用生图脚本。
+
+- Social Preview（1280×640，GitHub 1 MB 限制）：`node "$HTML_SHOT/render.mjs" assets/social-card.html assets/social-card.png --base . --width 1280 --height 640 --offline --github-card`。
+- 图标：仅需改图标时，用 `render.mjs assets/icon.source.html extension/icons/icon-16.png --width 16 --height 16 --transparent --offline`；其余 32、48、128 同理。修改图标时同步检查 `extension/content.js` 的内联标识。
+- 真实面板：在一个终端执行 `node test/ui/check-ui.mjs --serve-fixture`，复制其回环地址（下例为 `http://127.0.0.1:PORT`）。用 HTML Shot 捕获真实扩展和模拟数据，不读取账号、真实文档或上传数据：
+
+  ```bash
+  node "$HTML_SHOT/render.mjs" "http://127.0.0.1:PORT/wiki/TESTTOKEN?st=main&shot=main&lang=zh_CN" assets/panel.png --width 1440 --height 960 --selector "#fbe-panel" --wait-for "#fbe-panel[data-fixture-ready]" --dpr 2
+  ```
+
+  分享图中的面板改用实际短窗口捕获：同一中文夹具 URL，输出 `assets/social-panel.png`，将 `--height 960` 改为 `--height 598`，其它参数不变。这样缩短可滚动列表，同时保留导出按钮，再用上面的 Social Preview 命令生成整图。
+
+  将语言改为 `en`、输出改为 `assets/panel-en.png` 即可更新英文图。正式更新商店图时，使用同一个 URL 的 `shot=main/settings/running` 与 `lang=zh_CN/en`，将各状态截图保存到本地（已忽略的）`design-preview/panel-<状态>-<语言>.png`，再渲染 `http://127.0.0.1:PORT/assets/store-card.html?slide=1&lang=zh_CN` 至对应商店图（1280×800）。第 2、3 张分别对应 settings、running（running 的夹具 URL 再加 `&freeze=1` 固定在导出进程中）；英文用 `lang=en`。完成后停止 fixture 服务。
 
 | 文件 | 展示的是 |
 | --- | --- |
